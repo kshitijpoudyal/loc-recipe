@@ -42,29 +42,36 @@ export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
     const [mealFilters, setMealFilters] = useState<MealType[]>([mealType]);
     const {user} = useAuth();
 
+    // Recipes already planned for this slot stay in the list whatever the owner and meal filters
+    // say, so they can always be unticked. A recipe added from its details page can sit in a slot
+    // its meal type doesn't match (biryani for breakfast); hiding it left no way to remove it.
+    const [plannedIds] = useState(() => new Set(selectedRecipeList.map(r => r.recipeId)));
+
     const filteredRecipes = useMemo(() => {
         let result = recipes;
         if (ownerFilter === 'mine' && user?.uid) {
-            result = result.filter(r => r.createdBy === user.uid);
+            result = result.filter(r => plannedIds.has(r.recipeId) || r.createdBy === user.uid);
         }
         if (mealFilters.length > 0) {
             // Recipes without a usable meal type always show, so they can still be planned.
             result = result.filter(r => {
+                if (plannedIds.has(r.recipeId)) return true;
                 const types = normalizeMealTypes(r.mealType);
                 return types.length === 0 || mealFilters.some(m => types.includes(m));
             });
         }
         const q = search.trim().toLowerCase();
         if (q) result = result.filter(r => r.name.toLowerCase().includes(q));
-        return result;
-    }, [recipes, search, ownerFilter, mealFilters, user?.uid]);
+        // Planned recipes first, so they're found without scrolling.
+        return [...result.filter(r => plannedIds.has(r.recipeId)), ...result.filter(r => !plannedIds.has(r.recipeId))];
+    }, [recipes, search, ownerFilter, mealFilters, user?.uid, plannedIds]);
 
     const isSelected = (recipe: Recipe) =>
         selected.some(r => r.recipeId === recipe.recipeId);
 
     const toggle = (recipe: Recipe) => {
         setSelected(prev =>
-            isSelected(recipe)
+            prev.some(r => r.recipeId === recipe.recipeId)
                 ? prev.filter(r => r.recipeId !== recipe.recipeId)
                 : [...prev, recipe]
         );
@@ -169,6 +176,28 @@ export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
                                     )}
                                 </div>
                             </div>
+
+                            {/* What's in the slot right now, each with a remove button that ignores the filters */}
+                            {selected.length > 0 && (
+                                <div className="px-6 md:px-10 pb-3 flex-shrink-0">
+                                    <p className="font-label text-xs font-semibold text-on-surface-variant mb-1.5">In this {mealType}</p>
+                                    <ul className="flex gap-1.5 flex-wrap">
+                                        {selected.map(r => (
+                                            <li key={r.recipeId} className="flex items-center max-w-full h-8 pl-3 pr-1 rounded-full bg-primary/10 text-primary">
+                                                <span className="font-label text-[13px] font-semibold truncate">{r.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggle(r)}
+                                                    aria-label={`Remove ${r.name}`}
+                                                    className="ml-0.5 w-6 h-6 flex-shrink-0 rounded-full flex items-center justify-center hover:bg-primary/15"
+                                                >
+                                                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
 
                             {/* Recipe list — scrollable middle section */}
                             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 pb-2">
