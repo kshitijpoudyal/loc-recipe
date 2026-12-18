@@ -5,6 +5,7 @@ import {isOptimizableImage} from "@/app/utils/imageUtils";
 import {Recipe} from "@/app/data/DataInterface";
 import {useState} from "react";
 import AddToPlan from "@/app/components/AddToPlan";
+import {formatIngredient} from "@/app/utils/ingredientUtils";
 
 export interface RecipeDetailsTemplate {
     isOpen: boolean;
@@ -180,7 +181,7 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                                                         className="mt-0.5 rounded text-primary focus:ring-primary-container border-outline-variant/40 bg-surface-container-lowest"
                                                     />
                                                     <span className={`font-body text-sm transition-colors ${checkedIngredients.has(idx) ? 'line-through text-outline' : 'text-on-surface-variant group-hover:text-on-surface'}`}>
-                                                        {ingredient.quantity > 0 ? `${ingredient.quantity} ` : ''}{ingredient.unit}{ingredient.unit ? ' ' : ''}{ingredient.name}
+                                                        {formatIngredient(ingredient)}
                                                     </span>
                                                 </label>
                                             ))}

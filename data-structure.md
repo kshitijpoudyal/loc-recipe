@@ -55,12 +55,14 @@ interface Recipe {
 **Ingredients**
 ```typescript
 type Ingredients = {
-  name: string;      // "flour"
-  quantity: number;  // leading number of the amount, or 0 if none
-  unit: string;      // rest of the amount as typed: "cups", "½ tsp", "a pinch"
+  name: string;      // "large onion, finely chopped" (size and preparation go here)
+  quantity: number;  // the amount as a number (fractions as decimals: ½ -> 0.5), or 0 if none
+  unit: string;      // "g", "cup", "tbsp", "cloves"... or "" for a count
 }
 ```
-The form has a single free-text amount field. `splitAmount()` in `src/app/utils/ingredientUtils.ts` stores a leading plain number as `quantity` and keeps the remainder in `unit`; `joinAmount()` reverses it for editing. Fractions stay in `unit` so they display exactly as typed.
+The form has a single free-text amount field. `splitAmount()` in `src/app/utils/ingredientUtils.ts` reads a leading number or fraction ("2", "1.5", "1 1/2", "½", "1½", "200g") into `quantity` and keeps the rest as `unit`; text with no leading amount ("a pinch", "2-3") stays whole in `unit` with quantity 0. `formatQuantity()` / `joinAmount()` show quantities back as fractions ("1½ cups"). Amounts like "to taste" use quantity 0, unit "" and say so in the name.
+
+Older recipes may still hold the whole amount as text in `unit` with quantity 0; the reviewed library data in `src/app/data/libraryRecipes.ts` and the `/data-cleanup` page fix the shared library.
 
 **Example**
 ```json

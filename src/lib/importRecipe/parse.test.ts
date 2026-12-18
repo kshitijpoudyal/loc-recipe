@@ -94,6 +94,17 @@ describe("JSON-LD import", () => {
         expect(mapJsonLd({name: "x", recipeCategory: ["Dessert"]}).mealType).toEqual([]);
     });
 
+    it("decodes HTML entities in names, ingredients and steps", () => {
+        const recipe = mapJsonLd({
+            name: "Mac &amp; Cheese",
+            recipeIngredient: ["1 cup cheddar &#8211; grated"],
+            recipeInstructions: [{"@type": "HowToStep", text: "If there&#39;s time, rest it."}, "Serve at 180&deg;C."],
+        });
+        expect(recipe.name).toBe("Mac & Cheese");
+        expect(recipe.ingredients[0].name).toBe("cheddar – grated");
+        expect(recipe.steps).toEqual(["If there's time, rest it.", "Serve at 180°C."]);
+    });
+
     it("returns null when the page has no recipe", () => {
         expect(findRecipeJsonLd('<script type="application/ld+json">{"@type":"Article"}</script>')).toBeNull();
     });

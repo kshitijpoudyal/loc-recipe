@@ -3,7 +3,8 @@ import {db, globalUserId, storage, userRecipeCol} from "@/app/config/firebase";
 import {getDownloadURL, ref, uploadBytes} from "firebase/storage";
 import {Recipe} from "@/app/data/DataInterface";
 
-const fetchFromUser = async (userId: string): Promise<Recipe[]> => {
+/** One user's recipe documents exactly as stored (no display-name rewriting). */
+export const fetchFromUser = async (userId: string): Promise<Recipe[]> => {
     const snapshot = await getDocs(collection(db, userRecipeCol(userId)));
     return snapshot.docs.map(d => ({recipeId: d.id, ...d.data()})) as Recipe[];
 };
@@ -95,6 +96,8 @@ export const updateRecipeInFirebase = async (recipeId: string, recipe: Recipe) =
 export const toggleRecipePublic = async (recipe: Recipe): Promise<void> => {
     const {recipeId, createdBy} = recipe;
     if (!recipeId || !createdBy) return;
+    // The library account's recipes *are* the library: unpublishing would delete them.
+    if (createdBy === globalUserId) throw new Error("Library recipes are always public.");
     const newIsPublic = !recipe.isPublic;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await updateDoc(doc(db, userRecipeCol(createdBy), recipeId), {isPublic: newIsPublic} as any);

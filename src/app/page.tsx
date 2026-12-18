@@ -9,6 +9,7 @@ import { MEAL_TYPES } from "@/app/data/ConstData";
 import { useRecipes } from "@/app/components/baseComponents/RecipeProvider";
 import { useAuth } from "@/app/components/baseComponents/AuthProvider";
 import { deleteRecipeFromFirebase, toggleRecipePublic } from "@/app/utils/firebaseUtils/Recipe";
+import { globalUserId } from "@/app/config/firebase";
 import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";
 import EditRecipeModal from "@/app/components/pageComponents/EditRecipe";
 import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
@@ -623,7 +624,7 @@ export default function HomePage() {
                     setIsOpenAction={setDetailOpen}
                     onDelete={isOwner(selectedRecipe) ? () => handleDelete(selectedRecipe) : undefined}
                     onEdit={isOwner(selectedRecipe) ? () => { setDetailOpen(false); setEditOpen(true); } : undefined}
-                    onTogglePublic={isOwner(selectedRecipe) ? () => handleTogglePublic(selectedRecipe) : undefined}
+                    onTogglePublic={isOwner(selectedRecipe) && selectedRecipe.createdBy !== globalUserId ? () => handleTogglePublic(selectedRecipe) : undefined}
                 />
             )}
             {editOpen && selectedRecipe && (

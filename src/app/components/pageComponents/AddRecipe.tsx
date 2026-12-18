@@ -208,7 +208,8 @@ export default function AddRecipeComponent() {
                 servings: servings !== '' ? Number(servings) : undefined,
                 mealType: normalizeMealTypes(mealType),
                 ageGroup: ageGroup.map(a => a.toLowerCase()),
-                createdByName: firestoreDisplayName || user?.displayName || user?.email || undefined,
+                // Never fall back to the email: the name is stored on shared-library copies.
+                createdByName: firestoreDisplayName || user?.displayName || undefined,
                 ingredients,
                 steps: steps.filter(s => s.trim()),
                 nutrition: {

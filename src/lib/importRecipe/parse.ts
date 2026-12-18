@@ -17,8 +17,30 @@ export function parseNumber(val?: unknown): number | undefined {
     return isNaN(n) ? undefined : n;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+    frac12: '½', frac14: '¼', frac34: '¾', deg: '°', ndash: '–', mdash: '—',
+    rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…',
+};
+
+/** Decode HTML entities such as &#39;, &#x2019; and &amp; that sites leave in JSON-LD text. */
+export function decodeEntities(text: string): string {
+    return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (whole, code: string) => {
+        if (code[0] === '#') {
+            const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+            return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+        }
+        return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
+    });
+}
+
 export function stripTags(html: string): string {
-    return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+/** Clean one piece of imported text: tags removed, entities decoded, spaces collapsed. */
+function cleanText(value: unknown): string {
+    return stripTags(String(value ?? ''));
 }
 
 export function parseIngredient(str: string): {qty: string; name: string} {
@@ -57,12 +79,12 @@ export function sanitizeJson(str: string): string {
 
 export function extractSteps(instructions: unknown): string[] {
     if (!instructions) return [];
-    if (typeof instructions === 'string') return instructions ? [instructions] : [];
+    if (typeof instructions === 'string') return instructions ? [cleanText(instructions)] : [];
     if (Array.isArray(instructions)) {
         return instructions.flatMap((item): string[] => {
-            if (typeof item === 'string') return item ? [item] : [];
+            if (typeof item === 'string') return item ? [cleanText(item)] : [];
             const obj = item as Record<string, unknown>;
-            if (obj['@type'] === 'HowToStep') return [String(obj.text ?? obj.name ?? '')].filter(Boolean);
+            if (obj['@type'] === 'HowToStep') return [cleanText(obj.text ?? obj.name)].filter(Boolean);
             if (obj['@type'] === 'HowToSection') return extractSteps(obj.itemListElement);
             return [];
         });
@@ -110,13 +132,13 @@ export function mapJsonLd(ld: Record<string, unknown>) {
     );
 
     return {
-        name: String(ld.name ?? ''),
+        name: cleanText(ld.name),
         prepTime: parseDuration(ld.prepTime as string),
         cookTime: parseDuration(ld.cookTime as string),
         servings: parseNumber(Array.isArray(ld.recipeYield) ? (ld.recipeYield as unknown[])[0] : ld.recipeYield),
         mealType: categories,
         ingredients: Array.isArray(ld.recipeIngredient)
-            ? (ld.recipeIngredient as string[]).map(parseIngredient)
+            ? (ld.recipeIngredient as string[]).map(s => parseIngredient(cleanText(s)))
             : [],
         steps: extractSteps(ld.recipeInstructions),
         nutrition: {

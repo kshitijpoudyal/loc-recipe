@@ -88,6 +88,7 @@ Enforced by `firestore.rules` and `storage.rules`.
 | Shared library recipes | Anyone | The recipe's author (`createdBy`), or the library account |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
 | `/mock-data` page | Library account only | — |
+| `/data-cleanup` page | Signed-in users; each sees only the fixes for recipes they own | Applies reviewed fixes from `libraryRecipes.ts` after a JSON backup |
 
 ---
 
@@ -131,7 +132,7 @@ Enforced by `firestore.rules` and `storage.rules`.
 |---|---|---|
 | Add/Edit forms duplicated, plus separate mobile and desktop markup | `AddRecipe.tsx`, `EditRecipe.tsx`, `DailySchedule.tsx` | Changes must be made in several places |
 | Data loading inside effects | `RecipeProvider`, `DailySchedule`, `PWAInstallProvider` | Shown as React Compiler lint warnings |
-| Fractional amounts stored as text | Ingredient `unit` field | "½ cup" keeps `quantity: 0`, so amounts can't be scaled yet |
+| Older amounts stored as text | Ingredient `unit` field | New entries parse fractions; library recipes are fixed via `/data-cleanup`; users' private recipes may still hold text amounts |
 | Old images at `recipe/{filename}` | Cloud Storage | Read-only; new uploads use per-user folders |
 
 ---
