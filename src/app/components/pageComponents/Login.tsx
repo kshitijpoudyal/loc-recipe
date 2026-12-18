@@ -95,7 +95,7 @@ export const LoginComponent = () => {
             </section>
 
             {/* Right: Login Form */}
-            <section className="w-full md:w-1/2 lg:w-2/5 bg-surface-container-lowest flex flex-col px-8 md:px-16 lg:px-24 py-12 relative min-h-screen md:min-h-0">
+            <section className="w-full md:w-1/2 lg:w-2/5 bg-surface-container-lowest flex flex-col px-6 sm:px-8 md:px-16 lg:px-24 pt-[calc(3rem+env(safe-area-inset-top))] pb-12 md:py-12 relative min-h-screen md:min-h-0">
 
                 <div className="flex-1 flex flex-col justify-center">
 
@@ -129,7 +129,7 @@ export const LoginComponent = () => {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             placeholder="chef@lochurecipe.com"
-                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
                     </div>
 
@@ -150,25 +150,14 @@ export const LoginComponent = () => {
                             value={password}
                             onChange={e => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <input
-                            id="remember"
-                            type="checkbox"
-                            className="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary"
-                        />
-                        <label htmlFor="remember" className="text-sm font-body text-on-surface/70 select-none cursor-pointer">
-                            Keep me logged in for 30 days
-                        </label>
                     </div>
 
                     <button
                         type="submit"
                         disabled={loading}
-                        className={`w-full hero-gradient text-on-primary font-label font-semibold py-4 rounded-full shadow-lg shadow-primary/20 hover:opacity-90 active:scale-[0.98] transition-all text-lg ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`w-full hero-gradient text-on-primary font-label font-semibold py-4 rounded-full shadow-lg shadow-primary/20 hover:opacity-90 pressable text-lg ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                         {loading ? 'Signing in...' : 'Log In'}
                     </button>

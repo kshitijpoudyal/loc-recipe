@@ -96,7 +96,7 @@ export const RegisterComponent = () => {
             </section>
 
             {/* Right: Registration Form */}
-            <section className="w-full md:w-1/2 lg:w-2/5 bg-surface-container-lowest flex flex-col justify-center px-8 md:px-16 lg:px-24 py-12 relative min-h-screen md:min-h-0">
+            <section className="w-full md:w-1/2 lg:w-2/5 bg-surface-container-lowest flex flex-col justify-center px-6 sm:px-8 md:px-16 lg:px-24 pt-[calc(3rem+env(safe-area-inset-top))] pb-12 md:py-12 relative min-h-screen md:min-h-0">
 
                 {/* Mobile brand */}
                 <div className="md:hidden mb-12 text-center">
@@ -150,7 +150,7 @@ export const RegisterComponent = () => {
                             value={displayName}
                             onChange={e => setDisplayName(e.target.value)}
                             placeholder="Your name"
-                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
                     </div>
 
@@ -166,7 +166,7 @@ export const RegisterComponent = () => {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             placeholder="chef@lochurecipe.com"
-                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
                     </div>
 
@@ -182,7 +182,7 @@ export const RegisterComponent = () => {
                             value={password}
                             onChange={e => setPassword(e.target.value)}
                             placeholder="Min. 6 characters"
-                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
                     </div>
 
@@ -201,7 +201,7 @@ export const RegisterComponent = () => {
                             className={`w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 transition-all outline-none ${
                                 confirmPassword && confirmPassword !== password
                                     ? 'focus:ring-error/20 ring-2 ring-error/30'
-                                    : 'focus:ring-primary/20'
+                                    : 'focus:ring-primary/40'
                             }`}
                         />
                     </div>
@@ -209,7 +209,7 @@ export const RegisterComponent = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className={`w-full hero-gradient text-on-primary font-label font-semibold py-4 rounded-full shadow-lg shadow-primary/20 hover:opacity-90 active:scale-[0.98] transition-all text-lg mt-2 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`w-full hero-gradient text-on-primary font-label font-semibold py-4 rounded-full shadow-lg shadow-primary/20 hover:opacity-90 pressable text-lg mt-2 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                         {loading ? 'Creating account...' : 'Create Account'}
                     </button>

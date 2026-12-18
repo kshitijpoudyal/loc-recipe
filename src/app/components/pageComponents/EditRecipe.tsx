@@ -2,13 +2,11 @@
 
 import React, {useState} from "react";
 import Image from "next/image";
-import {Dialog, DialogBackdrop, DialogPanel} from "@headlessui/react";
-import {XMarkIcon} from "@heroicons/react/24/outline";
+import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
 import {updateRecipeInFirebase, uploadImage} from "@/app/utils/firebaseUtils/Recipe";
 import {Recipe} from "@/app/data/DataInterface";
 import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
-import {Alert} from "@/app/components/Alerts";
 import {joinAmount, rowsToIngredients} from "@/app/utils/ingredientUtils";
 import {MEAL_TYPE_REQUIRED_MESSAGE, mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
 
@@ -47,7 +45,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [selectedImage, setSelectedImage] = useState<string | null>(recipe.imageUrl ?? null);
     const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     const toggleChip = (value: string, list: string[], setList: (v: string[]) => void) => {
         setList(list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
@@ -83,11 +81,11 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
         e.preventDefault();
         if (!recipe.recipeId) return;
         if (normalizeMealTypes(mealType).length === 0) {
-            setErrorMessage(MEAL_TYPE_REQUIRED_MESSAGE);
+            setError(MEAL_TYPE_REQUIRED_MESSAGE);
             return;
         }
         setLoading(true);
-        setErrorMessage(null);
+        setError(null);
         try {
             const ingredients = rowsToIngredients(ingredientRows);
 
@@ -125,61 +123,45 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
             setIsOpenAction(false);
         } catch (error) {
             console.error("Error updating recipe:", error);
-            setErrorMessage(error instanceof Error && /^(Images|Please)/.test(error.message)
+            setError(error instanceof Error && /^(Images|Please)/.test(error.message)
                 ? error.message
-                : "Couldn't save your changes. Please try again.");
+                : "Couldn’t save your changes. Check your connection and try again.");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <Dialog open={isOpen} onClose={() => setIsOpenAction(false)} className="relative z-[70]">
-            <DialogBackdrop
-                transition
-                className="fixed inset-0 bg-on-surface/40 backdrop-blur-sm transition-opacity data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
-            />
+        <Sheet open={isOpen} onClose={() => setIsOpenAction(false)} title="Edit recipe" size="large" maxWidthClass="md:max-w-3xl">
+                        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
 
-            <div className="fixed inset-0 z-[70] w-screen overflow-y-auto">
-                <div className="flex min-h-full items-stretch justify-center md:items-center md:px-4 lg:px-8">
-                    <DialogPanel
-                        transition
-                        className="flex w-full transform text-left text-base transition data-[closed]:translate-y-4 data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in md:my-8 md:max-w-3xl data-[closed]:md:translate-y-0 data-[closed]:md:scale-95"
-                    >
-                        <form onSubmit={handleSubmit} className="relative flex w-full flex-col overflow-hidden bg-background shadow-2xl rounded-xl">
-
-                            {/* Close button */}
-                            <div className="absolute right-4 top-4 z-20">
+                            {/* Hero image — tap anywhere on it to change the photo */}
+                            <header className="relative w-full h-44 md:h-52 flex-shrink-0 bg-surface-container-high">
+                                {selectedImage && (
+                                    <Image src={selectedImage} alt="" fill sizes="(max-width: 767px) 100vw, 768px" className="object-cover" unoptimized={!imageFile}/>
+                                )}
+                                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent pointer-events-none"/>
+                                <SheetDragArea className="absolute inset-x-0 top-0 h-28 z-10"/>
+                                <label htmlFor="editImageUpload" className="pressable absolute top-4 left-4 z-20 cursor-pointer material-thin rounded-full h-9 px-3.5 flex items-center gap-1.5 text-on-surface shadow-sm">
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+                                    <span className="font-body text-sm font-semibold">{selectedImage ? "Change photo" : "Add photo"}</span>
+                                </label>
+                                <input id="editImageUpload" type="file" accept="image/*" onChange={handleImageChange} className="sr-only"/>
                                 <button
                                     type="button"
                                     onClick={() => setIsOpenAction(false)}
-                                    className="p-1.5 rounded-full bg-surface-container-lowest/80 backdrop-blur text-on-surface-variant hover:text-on-surface transition-colors"
+                                    aria-label="Close"
+                                    className="pressable absolute top-4 right-4 z-20 w-9 h-9 rounded-full material-thin text-on-surface flex items-center justify-center shadow-sm"
                                 >
-                                    <span className="sr-only">Close</span>
-                                    <XMarkIcon aria-hidden="true" className="size-5"/>
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
                                 </button>
-                            </div>
-
-                            {/* Hero image */}
-                            <header className="relative w-full h-52 overflow-hidden flex-shrink-0 bg-surface-container-high">
-                                {selectedImage && (
-                                    <Image src={selectedImage} alt={name} fill sizes="(max-width: 767px) 100vw, 600px" className="object-cover" unoptimized={!imageFile}/>
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"/>
-                                <label htmlFor="editImageUpload" className="absolute inset-0 cursor-pointer flex items-center justify-center z-10">
-                                    <div className="bg-surface-container-lowest/70 backdrop-blur rounded-xl px-4 py-2 flex items-center gap-2 text-on-surface opacity-0 hover:opacity-100 transition-opacity">
-                                        <span className="material-symbols-outlined text-sm">edit</span>
-                                        <span className="font-label text-xs font-semibold">Change Photo</span>
-                                    </div>
-                                </label>
-                                <input id="editImageUpload" type="file" accept="image/*" onChange={handleImageChange} className="sr-only"/>
-                                <div className="absolute bottom-6 left-6 right-6">
-                                    <h1 className="font-headline text-2xl md:text-3xl font-bold text-on-surface tracking-tight">Edit Recipe</h1>
+                                <div className="absolute bottom-4 left-6 right-6 pointer-events-none">
+                                    <h2 className="font-headline text-2xl md:text-3xl font-bold text-on-surface">Edit Recipe</h2>
                                 </div>
                             </header>
 
                             {/* Body */}
-                            <div className="px-6 md:px-10 py-8 space-y-8 overflow-y-auto max-h-[70vh]">
+                            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 md:px-10 py-6 space-y-8">
 
                                 {/* Recipe title */}
                                 <div>
@@ -187,6 +169,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                     <input
                                         type="text"
                                         required
+                                        aria-label="Recipe title"
                                         value={name}
                                         onChange={e => setName(e.target.value)}
                                         className="w-full font-headline text-xl bg-surface-container-low border-none rounded-xl p-4 focus:ring-2 focus:ring-primary/20 outline-none"
@@ -206,6 +189,9 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                                 <span className="material-symbols-outlined text-primary text-sm">{field.icon}</span>
                                                 <input
                                                     type="number"
+                                                    inputMode="numeric"
+                                                    min={0}
+                                                    aria-label={field.label}
                                                     value={field.value}
                                                     onChange={e => field.onChange(e.target.value)}
                                                     className="w-full bg-transparent border-none p-0 focus:ring-0 font-headline text-lg font-bold outline-none"
@@ -256,7 +242,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                             <div key={field.label} className="bg-surface-container-low rounded-xl p-4">
                                                 <label className="block font-label text-[10px] uppercase tracking-widest font-bold text-outline mb-2">{field.label}</label>
                                                 <div className="flex items-end gap-1">
-                                                    <input type="number" value={field.value} onChange={e => field.onChange(e.target.value)}
+                                                    <input type="number" inputMode="decimal" min={0} step="any" aria-label={field.label} value={field.value} onChange={e => field.onChange(e.target.value)}
                                                         className="w-full bg-transparent border-none p-0 focus:ring-0 font-headline text-lg font-bold outline-none"/>
                                                     <span className="text-[10px] text-outline font-label mb-0.5">{field.unit}</span>
                                                 </div>
@@ -281,7 +267,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                                     <input type="text" value={row.name} onChange={e => updateIngredientRow(index, 'name', e.target.value)} placeholder="Ingredient name"
                                                         className="w-full border-none bg-transparent rounded-lg p-2 text-sm font-body focus:ring-1 focus:ring-primary/30 outline-none"/>
                                                 </div>
-                                                <button type="button" onClick={() => removeIngredientRow(index)} className="text-outline-variant hover:text-error transition-colors p-1">
+                                                <button type="button" onClick={() => removeIngredientRow(index)} aria-label="Remove ingredient" className="text-outline-variant hover:text-error transition-colors p-2 -m-1">
                                                     <span className="material-symbols-outlined text-sm">delete</span>
                                                 </button>
                                             </div>
@@ -308,7 +294,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                                         className="w-full border-none bg-surface-container-low rounded-xl p-4 text-sm font-body focus:ring-1 focus:ring-primary/30 resize-none outline-none"/>
                                                 </div>
                                                 {steps.length > 1 && (
-                                                    <button type="button" onClick={() => removeStep(index)} className="text-outline-variant hover:text-error transition-colors p-1 mt-2">
+                                                    <button type="button" onClick={() => removeStep(index)} aria-label={`Remove step ${index + 1}`} className="text-outline-variant hover:text-error transition-colors p-2 mt-1">
                                                         <span className="material-symbols-outlined text-sm">close</span>
                                                     </button>
                                                 )}
@@ -323,28 +309,27 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                 </div>
                             </div>
 
-                            {errorMessage && (
-                                <div className="px-6 md:px-10 pt-4">
-                                    <Alert message={errorMessage} type="error" onDismiss={() => setErrorMessage(null)}/>
-                                </div>
-                            )}
-
                             {/* Footer */}
-                            <div className="px-6 md:px-10 py-6 border-t border-outline-variant/10 flex gap-3">
-                                <button type="button" onClick={() => setIsOpenAction(false)}
-                                    className="flex-1 py-3 rounded-full border border-outline-variant/30 font-label text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low transition-colors">
-                                    Cancel
-                                </button>
-                                <button type="submit" disabled={loading}
-                                    className="flex-[2] py-3 rounded-full bg-primary text-on-primary font-label text-sm font-bold tracking-wide shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50">
-                                    {loading ? 'Saving…' : 'Save Changes'}
-                                </button>
+                            <div className="flex-shrink-0 px-6 md:px-10 pt-3 pb-4 shadow-[0_-1px_0_rgba(24,29,20,0.06)]">
+                                {error && (
+                                    <p role="alert" className="mb-3 flex items-center gap-1.5 text-sm font-body text-error">
+                                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                                        {error}
+                                    </p>
+                                )}
+                                <div className="flex gap-3">
+                                    <button type="button" onClick={() => setIsOpenAction(false)}
+                                        className="pressable flex-1 h-12 rounded-full bg-on-surface/5 font-body text-[15px] font-semibold text-on-surface hover:bg-on-surface/10">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" disabled={loading}
+                                        className="pressable flex-[2] h-12 rounded-full bg-primary text-on-primary font-body text-[15px] font-semibold hover:bg-primary/90 disabled:opacity-50">
+                                        {loading ? 'Saving…' : 'Save Changes'}
+                                    </button>
+                                </div>
                             </div>
 
                         </form>
-                    </DialogPanel>
-                </div>
-            </div>
-        </Dialog>
+        </Sheet>
     );
 }

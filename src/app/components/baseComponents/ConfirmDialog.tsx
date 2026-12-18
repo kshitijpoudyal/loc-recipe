@@ -1,4 +1,4 @@
-import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Description } from '@headlessui/react';
 
 interface ConfirmDialogProps {
     isOpen: boolean;
@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
     variant?: 'danger' | 'default';
 }
 
+// An alert, not a sheet: it appears in place (no travel), so it's a quick fade with a slight
+// settle in scale. Cancel is the default focus so Return never triggers a destructive action.
 export default function ConfirmDialog({
     isOpen,
     title,
@@ -25,30 +27,31 @@ export default function ConfirmDialog({
         <Dialog open={isOpen} onClose={onCancel} className="relative z-[80]">
             <DialogBackdrop
                 transition
-                className="fixed inset-0 bg-on-surface/40 backdrop-blur-sm transition-opacity data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
+                className="fixed inset-0 bg-on-surface/35 transition-opacity duration-200 ease-out data-[closed]:opacity-0"
             />
-            <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+            <div className="fixed inset-0 flex items-center justify-center p-6">
                 <DialogPanel
                     transition
-                    className="w-full max-w-sm transform rounded-2xl bg-surface-container-lowest p-6 shadow-xl transition-all data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
+                    className="w-full max-w-[20rem] rounded-[1.5rem] bg-surface-container-lowest/95 backdrop-blur-xl p-6 text-center shadow-[0_24px_64px_rgba(24,29,20,0.24)] transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[closed]:scale-[1.06] data-[closed]:opacity-0 motion-reduce:data-[closed]:scale-100"
                 >
-                    <h3 className="font-headline text-xl font-bold text-on-surface mb-2">{title}</h3>
-                    <p className="font-body text-sm text-on-surface-variant mb-6">{message}</p>
-                    <div className="flex gap-3 justify-end">
+                    <DialogTitle className="font-headline text-xl font-bold text-on-surface">{title}</DialogTitle>
+                    <Description className="mt-2 font-body text-[15px] leading-snug text-on-surface-variant">{message}</Description>
+                    <div className="mt-6 grid grid-cols-2 gap-2">
                         <button
                             type="button"
+                            autoFocus
                             onClick={onCancel}
-                            className="px-5 py-2 rounded-full font-label font-medium text-sm text-on-surface-variant border border-outline-variant hover:bg-surface-container-low transition-colors"
+                            className="pressable h-11 rounded-full font-body font-semibold text-[15px] text-on-surface bg-on-surface/5 hover:bg-on-surface/10"
                         >
                             {cancelLabel}
                         </button>
                         <button
                             type="button"
                             onClick={onConfirm}
-                            className={`px-5 py-2 rounded-full font-label font-medium text-sm transition-colors ${
+                            className={`pressable h-11 rounded-full font-body font-semibold text-[15px] ${
                                 variant === 'danger'
-                                    ? 'bg-error text-on-error hover:opacity-90'
-                                    : 'bg-primary text-on-primary hover:opacity-90'
+                                    ? 'bg-error text-on-error hover:bg-error/90'
+                                    : 'bg-primary text-on-primary hover:bg-primary/90'
                             }`}
                         >
                             {confirmLabel}

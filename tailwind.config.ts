@@ -1,6 +1,10 @@
 import type { Config } from "tailwindcss";
 
 export default {
+  // Hover styles only apply on devices that can actually hover — no sticky hover after a tap
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
