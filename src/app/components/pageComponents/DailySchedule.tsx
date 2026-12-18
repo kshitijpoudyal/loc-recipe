@@ -1,6 +1,7 @@
 import React, {useState, useRef, useCallback, useEffect, useMemo} from 'react';
 import Image from 'next/image';
 import {isOptimizableImage} from "@/app/utils/imageUtils";
+import Link from 'next/link';
 import {MealType, Recipe, WeekDay} from "@/app/data/DataInterface";
 import {DEFAULT_RECIPE, MEAL_TYPES, WEEK_DAYS} from "@/app/data/ConstData";
 import {fetchAllDailySchedules, mapAllRecipesToSchedule} from "@/app/utils/firebaseUtils/DailySchedule";
@@ -15,20 +16,25 @@ const DAY_SHORT: Record<string, string> = {
     Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun',
 };
 
-const MEAL_TIMES: Record<string, string> = {
-    breakfast: '08:30 AM',
-    lunch: '01:00 PM',
-    dinner: '07:30 PM',
+const MEAL_ICONS: Record<string, string> = {
+    breakfast: 'bakery_dining',
+    lunch: 'lunch_dining',
+    dinner: 'dinner_dining',
 };
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const TODAY = new Date().toLocaleDateString('en-US', {weekday: 'long'}).toLowerCase();
+// Evaluated per mount on the client — a module-level constant would go stale past midnight
+// and would be computed in the server's timezone during prerender.
+const getToday = () => new Date().toLocaleDateString('en-US', {weekday: 'long'}).toLowerCase();
 
 export default function DailyScheduleComponent() {
     const {recipes: allRecipe} = useRecipes();
     const {user} = useAuth();
+    const [TODAY] = useState(getToday);
     const [recipesMap, setRecipesMap] = useState<Record<string, Record<MealType, Recipe[]>>>({});
     const [selectedDay, setSelectedDay] = useState<string>(TODAY);
+    const [assignSession, setAssignSession] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [refreshingDay, setRefreshingDay] = useState<string | null>(null);
@@ -49,6 +55,19 @@ export default function DailyScheduleComponent() {
             return acc;
         }, {} as Record<string, number>);
     }, []);
+
+    const weekLabel = useMemo(() => {
+        const today = new Date();
+        const dow = today.getDay();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow));
+        return monday.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    }, []);
+
+    const openDetails = (recipe: Recipe) => {
+        setSelectedRecipeForDetails(recipe);
+        setIsRecipeDetailsOpen(true);
+    };
 
     const loadSchedule = useCallback(async () => {
         if (!user?.uid) return;
@@ -88,6 +107,7 @@ export default function DailyScheduleComponent() {
     const handleAddClick = useCallback(
         (day: WeekDay, mealType: MealType, selectedRecipes: Recipe[]) => {
             editingDayRef.current = day.value;
+            setAssignSession(s => s + 1);
             setIsAddRecipeOpen(true);
             setRecipeToWeekDayProps({
                 isOpen: true,
@@ -113,33 +133,36 @@ export default function DailyScheduleComponent() {
 
         if (!firstRecipe) {
             return (
-                <div
+                <button
+                    type="button"
                     key={mealType}
                     onClick={() => handleAddClick(day, mealType, [])}
-                    className={`bg-surface-container-low/50 border-2 border-dashed border-outline-variant/30 rounded-xl p-4 ${heightClass} flex flex-col items-center justify-center text-outline-variant hover:border-primary/40 hover:text-primary transition-all cursor-pointer`}
+                    aria-label={`Add ${mealType} for ${day.name}`}
+                    className={`pressable w-full bg-surface-container-low/60 border-2 border-dashed border-outline-variant/40 rounded-2xl p-4 ${heightClass} flex flex-col items-center justify-center text-on-surface-variant/70 hover:border-primary/50 hover:text-primary`}
                 >
-                    <span className="material-symbols-outlined">add_circle</span>
-                    <span className="text-[10px] font-label font-bold uppercase tracking-widest mt-1">{mealType}</span>
-                </div>
+                    <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
+                    <span className="text-xs font-label font-semibold capitalize mt-1">{mealType}</span>
+                </button>
             );
         }
 
         // Single recipe with image — hero card
         if (recipes.length === 1 && firstRecipe.imageUrl) {
             return (
-                <div key={mealType} className={`group relative overflow-hidden rounded-xl ${heightClass} w-full shadow-sm cursor-pointer`}
-                    onClick={() => { setIsRecipeDetailsOpen(true); setSelectedRecipeForDetails(firstRecipe); }}>
-                    <Image src={firstRecipe.imageUrl} unoptimized={!isOptimizableImage(firstRecipe.imageUrl)} alt={firstRecipe.name}
+                <div key={mealType} className={`group relative overflow-hidden rounded-2xl ${heightClass} w-full shadow-sm transition-transform duration-150 has-[>.slot-hit:active]:scale-[0.98]`}>
+                    <Image src={firstRecipe.imageUrl} unoptimized={!isOptimizableImage(firstRecipe.imageUrl)} alt=""
                         width={600} height={400}
-                        className="absolute inset-0 w-full h-full object-cover grayscale-[0.1] group-hover:scale-105 transition-transform duration-500"/>
-                    <div className="absolute inset-0 bg-gradient-to-t from-on-surface/80 via-transparent to-transparent pointer-events-none"/>
-                    <div className="absolute bottom-0 left-0 p-3 w-full pointer-events-none">
-                        <span className="font-label text-[10px] uppercase tracking-tighter text-white/70 font-bold mb-1 block">{mealType}</span>
-                        <p className="font-headline text-sm font-semibold text-white leading-tight">{firstRecipe.name}</p>
-                    </div>
-                    <button onClick={(e) => { e.stopPropagation(); handleAddClick(day, mealType, recipes); }}
-                        className="absolute top-2 right-2 text-white/60 hover:text-white transition-colors md:opacity-0 md:group-hover:opacity-100">
-                        <span className="material-symbols-outlined text-sm">edit</span>
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-on-surface/80 via-on-surface/10 to-transparent pointer-events-none"/>
+                    <button type="button" onClick={() => openDetails(firstRecipe)}
+                        className="slot-hit absolute inset-0 w-full text-left flex flex-col justify-end p-3 focus-visible:outline-offset-[-3px]">
+                        <span className="font-label text-[11px] capitalize text-white/80 font-semibold mb-0.5 block">{mealType}</span>
+                        <span className="font-headline text-sm font-semibold text-white leading-tight line-clamp-3">{firstRecipe.name}</span>
+                    </button>
+                    <button type="button" onClick={() => handleAddClick(day, mealType, recipes)}
+                        aria-label={`Change ${mealType} for ${day.name}`}
+                        className="pressable absolute top-2 right-2 w-8 h-8 rounded-full material-thin text-on-surface flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                     </button>
                 </div>
             );
@@ -147,21 +170,22 @@ export default function DailyScheduleComponent() {
 
         // Multiple recipes — stacked list
         return (
-            <div key={mealType} className="rounded-xl overflow-hidden border border-outline-variant/20">
+            <div key={mealType} className="rounded-2xl overflow-hidden bg-surface-container-low">
                 {/* Meal label header */}
-                <div className="flex items-center justify-between px-3 py-2 bg-surface-container-high">
-                    <span className="font-label text-[10px] uppercase tracking-widest font-bold text-outline">{mealType}</span>
-                    <button onClick={() => handleAddClick(day, mealType, recipes)}
-                        className="text-primary hover:bg-primary/10 rounded-full p-0.5 transition-colors">
-                        <span className="material-symbols-outlined text-sm">add</span>
+                <div className="flex items-center justify-between pl-3 pr-1.5 py-1.5 bg-surface-container-high">
+                    <span className="font-label text-xs capitalize font-semibold text-on-surface-variant">{mealType}</span>
+                    <button type="button" onClick={() => handleAddClick(day, mealType, recipes)}
+                        aria-label={`Change ${mealType} for ${day.name}`}
+                        className="pressable w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 rounded-full">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
                     </button>
                 </div>
                 {/* Recipe rows */}
                 <div className="divide-y divide-outline-variant/10 bg-surface-container-low">
                     {recipes.map((recipe) => (
-                        <div key={recipe.recipeId}
-                            className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-surface-container transition-colors group"
-                            onClick={() => { setIsRecipeDetailsOpen(true); setSelectedRecipeForDetails(recipe); }}>
+                        <button type="button" key={recipe.recipeId}
+                            className="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-surface-container active:bg-surface-container transition-colors group"
+                            onClick={() => openDetails(recipe)}>
                             <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 bg-surface-container-high">
                                 {recipe.imageUrl ? (
                                     <Image src={recipe.imageUrl} unoptimized={!isOptimizableImage(recipe.imageUrl)} alt={recipe.name} width={32} height={32} className="w-full h-full object-cover"/>
@@ -171,9 +195,8 @@ export default function DailyScheduleComponent() {
                                     </div>
                                 )}
                             </div>
-                            <p className="font-body text-xs flex-1 min-w-0 truncate group-hover:text-primary transition-colors">{recipe.name}</p>
-                            <span className="material-symbols-outlined text-outline-variant text-sm opacity-0 group-hover:opacity-100 transition-opacity">chevron_right</span>
-                        </div>
+                            <span className="font-body text-xs flex-1 min-w-0 truncate group-hover:text-primary transition-colors">{recipe.name}</span>
+                        </button>
                     ))}
                 </div>
             </div>
@@ -195,33 +218,34 @@ export default function DailyScheduleComponent() {
         return (
             <div key={mealType} className="space-y-3">
                 <div className="flex justify-between items-end">
-                    <h3 className="font-headline text-xl text-on-surface flex items-center gap-2">
-                        {mealType.charAt(0).toUpperCase() + mealType.slice(1)}
-                        <span className="font-body text-xs text-outline font-normal italic">{MEAL_TIMES[mealType]}</span>
+                    <h3 className="font-headline text-xl font-bold text-on-surface flex items-center gap-2">
+                        <span className="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">{MEAL_ICONS[mealType]}</span>
+                        {capitalize(mealType)}
                     </h3>
-                    {firstRecipe && (
-                        <span className="text-[10px] font-label uppercase tracking-widest text-primary font-bold">Planned</span>
+                    {recipes.length > 0 && (
+                        <button type="button" onClick={() => handleAddClick(day, mealType, recipes)}
+                            className="pressable h-8 px-3 -mr-2 rounded-full text-primary font-body text-sm font-semibold hover:bg-primary/10">
+                            Edit
+                        </button>
                     )}
                 </div>
 
                 {!firstRecipe ? (
                     <button
                         onClick={() => handleAddClick(day, mealType, [])}
-                        className="w-full h-24 rounded-xl border-2 border-dashed border-outline-variant/30 bg-surface-container-low/50 flex flex-col items-center justify-center active:scale-[0.98] transition-transform"
+                        className="pressable w-full h-20 rounded-2xl border-2 border-dashed border-outline-variant/40 bg-surface-container-low/60 flex items-center justify-center gap-2 text-primary"
                     >
-                        <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center mb-1 text-primary">
-                            <span className="material-symbols-outlined">add</span>
-                        </div>
-                        <span className="font-label text-[10px] uppercase tracking-widest text-outline font-semibold">Assign Recipe</span>
+                        <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
+                        <span className="font-body text-[15px] font-semibold">Add {mealType}</span>
                     </button>
                 ) : recipes.length > 1 ? (
                     // Multiple recipes — stacked list
-                    <div className="rounded-xl overflow-hidden border border-outline-variant/20">
-                        <div className="divide-y divide-outline-variant/10">
+                    <div className="rounded-2xl overflow-hidden bg-surface-container-lowest">
+                        <div className="divide-y divide-on-surface/5">
                             {recipes.map((recipe) => (
-                                <div key={recipe.recipeId}
-                                    className="flex items-center gap-3 px-3 py-2.5 cursor-pointer active:bg-surface-container transition-colors"
-                                    onClick={() => { setIsRecipeDetailsOpen(true); setSelectedRecipeForDetails(recipe); }}>
+                                <button type="button" key={recipe.recipeId}
+                                    className="w-full text-left flex items-center gap-3 px-3 py-2.5 active:bg-surface-container transition-colors"
+                                    onClick={() => openDetails(recipe)}>
                                     <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-surface-container-high">
                                         {recipe.imageUrl ? (
                                             <Image src={recipe.imageUrl} unoptimized={!isOptimizableImage(recipe.imageUrl)} alt={recipe.name} width={40} height={40} className="w-full h-full object-cover"/>
@@ -231,69 +255,79 @@ export default function DailyScheduleComponent() {
                                             </div>
                                         )}
                                     </div>
-                                    <p className="font-body text-sm flex-1 min-w-0 truncate">{recipe.name}</p>
-                                    <span className="material-symbols-outlined text-outline-variant text-sm">chevron_right</span>
-                                </div>
+                                    <span className="font-body text-[15px] flex-1 min-w-0 truncate">{recipe.name}</span>
+                                    <span className="material-symbols-outlined text-on-surface-variant/40 text-[20px]" aria-hidden="true">chevron_right</span>
+                                </button>
                             ))}
-                        </div>
-                        <div className="px-3 py-2 border-t border-outline-variant/20 flex justify-end">
-                            <button
-                                onClick={() => handleAddClick(day, mealType, recipes)}
-                                className="flex items-center gap-1 text-primary text-xs font-label font-semibold"
-                            >
-                                <span className="material-symbols-outlined text-sm">edit</span>
-                                Edit
-                            </button>
                         </div>
                     </div>
                 ) : (
                     // Single recipe
-                    <div
-                        className="rounded-xl overflow-hidden flex h-32 cursor-pointer"
-                        onClick={() => { setIsRecipeDetailsOpen(true); setSelectedRecipeForDetails(firstRecipe); }}
+                    <button
+                        type="button"
+                        className="pressable w-full text-left rounded-2xl overflow-hidden flex h-28 bg-surface-container-lowest"
+                        onClick={() => openDetails(firstRecipe)}
                     >
-                        <div className="w-1/3 h-full overflow-hidden flex-shrink-0">
+                        <span className="block w-28 h-full overflow-hidden flex-shrink-0">
                             {firstRecipe.imageUrl ? (
                                 <Image
                                     src={firstRecipe.imageUrl} unoptimized={!isOptimizableImage(firstRecipe.imageUrl)}
-                                    alt={firstRecipe.name}
+                                    alt=""
                                     width={120}
                                     height={128}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full bg-surface-container-high flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-outline-variant">restaurant</span>
-                                </div>
+                                <span className="w-full h-full bg-surface-container-high flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-outline-variant" aria-hidden="true">restaurant</span>
+                                </span>
                             )}
-                        </div>
-                        <div className="w-2/3 p-4 flex flex-col justify-between">
-                            <div>
-                                {firstRecipe.mealType && firstRecipe.mealType.length > 0 && (
-                                    <div className="flex gap-2 mb-1">
-                                        <span className="bg-secondary-fixed text-on-secondary-fixed text-[9px] px-2 py-0.5 rounded-full font-label uppercase font-bold tracking-tighter">
-                                            {firstRecipe.mealType[0]}
-                                        </span>
-                                    </div>
-                                )}
-                                <h4 className="font-headline text-base leading-tight text-on-surface">{firstRecipe.name}</h4>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                {((firstRecipe.prepTime ?? 0) + (firstRecipe.cookTime ?? 0) > 0) && (
-                                    <span className="font-body text-xs text-outline italic">
-                                        {(firstRecipe.prepTime ?? 0) + (firstRecipe.cookTime ?? 0)}m total
-                                    </span>
-                                )}
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); handleAddClick(day, mealType, recipes); }}
-                                    className="ml-auto text-outline hover:text-primary transition-colors"
-                                >
-                                    <span className="material-symbols-outlined text-sm">edit</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                        </span>
+                        <span className="flex-1 min-w-0 p-4 flex flex-col justify-between">
+                            <span className="font-headline text-lg font-bold leading-tight text-on-surface line-clamp-2">{firstRecipe.name}</span>
+                            {((firstRecipe.prepTime ?? 0) + (firstRecipe.cookTime ?? 0) > 0) && (
+                                <span className="font-body text-sm text-on-surface-variant flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+                                    {(firstRecipe.prepTime ?? 0) + (firstRecipe.cookTime ?? 0)} min
+                                </span>
+                            )}
+                        </span>
+                    </button>
                 )}
+            </div>
+        );
+    }
+
+    // Stable-size day picker: the selected day fills a circle rather than growing, so nothing shifts
+    function renderDayPicker() {
+        return (
+            <div role="tablist" aria-label="Day of the week" className="grid grid-cols-7 gap-1 mb-8">
+                {WEEK_DAYS.map((day) => {
+                    const isActive = day.value === selectedDay;
+                    const isToday = day.value === TODAY;
+                    return (
+                        <button
+                            key={day.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={`${day.name}${isToday ? ', today' : ''}`}
+                            onClick={() => setSelectedDay(day.value)}
+                            className="pressable flex flex-col items-center gap-1 py-1"
+                        >
+                            <span className={`font-label text-xs font-semibold ${isToday ? 'text-primary' : 'text-on-surface-variant'}`}>
+                                {DAY_SHORT[day.name]}
+                            </span>
+                            <span className={`w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-headline text-lg md:text-xl font-bold tabular-nums transition-colors duration-200 ${
+                                isActive
+                                    ? isToday ? 'bg-primary text-on-primary' : 'bg-on-surface text-surface'
+                                    : isToday ? 'text-primary' : 'text-on-surface'
+                            }`}>
+                                {weekDates[day.value]}
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
         );
     }
@@ -382,15 +416,15 @@ export default function DailyScheduleComponent() {
     return (
         <div>
             {error && <FloatingAlert message={error} type="error" onDismiss={() => setError(null)}/>}
-            {isAddRecipeOpen && <AssignRecipeToWeekDay {...recipeToWeekDayProps}/>}
-            {isRecipeDetailsOpen && (
-                <RecipeDetailsTemplate
-                    isOpen={isRecipeDetailsOpen}
-                    recipe={selectedRecipeForDetails}
-                    setIsOpenAction={setIsRecipeDetailsOpen}
-                    onAddedToPlan={loadSchedule}
-                />
+            {assignSession > 0 && (
+                <AssignRecipeToWeekDay key={assignSession} {...recipeToWeekDayProps} isOpen={isAddRecipeOpen}/>
             )}
+            <RecipeDetailsTemplate
+                isOpen={isRecipeDetailsOpen}
+                recipe={selectedRecipeForDetails}
+                setIsOpenAction={setIsRecipeDetailsOpen}
+                onAddedToPlan={loadSchedule}
+            />
 
             <div className="pb-12 px-4 sm:px-6 lg:px-12 max-w-[1600px] mx-auto">
 
@@ -398,42 +432,11 @@ export default function DailyScheduleComponent() {
                 <div className="md:hidden pb-8">
 
                     <header className="mb-8">
-                        <span className="font-label text-xs font-semibold uppercase tracking-widest text-primary mb-2 block">Weekly Schedule</span>
-                        <h1 className="font-headline text-3xl font-bold tracking-tight">Your Editorial Kitchen</h1>
+                        <span className="font-label text-sm font-semibold text-primary mb-1 block">Week of {weekLabel}</span>
+                        <h1 className="font-headline text-3xl font-bold">This Week&apos;s Menu</h1>
                     </header>
 
-                    {/* Day tab row */}
-                    <div className="flex gap-1 border-b border-outline-variant/20 mb-8 overflow-x-auto scrollbar-hide">
-                        {WEEK_DAYS.map((day) => {
-                            const isActive = day.value === selectedDay;
-                            const isToday = day.value === TODAY;
-                            return (
-                                <button
-                                    key={day.id}
-                                    onClick={() => setSelectedDay(day.value)}
-                                    className={`flex-1 min-w-[44px] flex flex-col items-center pb-3 pt-1 relative transition-all ${
-                                        isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-                                    }`}
-                                >
-                                    <span className={`font-label uppercase tracking-widest font-bold transition-all ${isActive ? 'text-[10px] text-primary' : 'text-[9px]'}`}>
-                                        {DAY_SHORT[day.name]}
-                                    </span>
-                                    <span className={`font-headline font-bold leading-none transition-all mt-0.5 ${isActive ? 'text-3xl' : 'text-base'}`}>
-                                        {weekDates[day.value]}
-                                    </span>
-                                    {isToday && !isActive && (
-                                        <span className="w-1 h-1 rounded-full bg-primary mt-1"/>
-                                    )}
-                                    {isToday && isActive && (
-                                        <span className="font-label text-[8px] uppercase tracking-widest font-bold mt-0.5 text-primary/60">Today</span>
-                                    )}
-                                    {isActive && (
-                                        <span className="absolute bottom-0 left-1 right-1 h-0.5 bg-primary rounded-full"/>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {renderDayPicker()}
 
                     {/* Vertical meal list for selected day */}
                     {WEEK_DAYS.filter(d => d.value === selectedDay).map(day => (
@@ -448,43 +451,11 @@ export default function DailyScheduleComponent() {
                 <div className="hidden md:block lg:hidden pb-8">
 
                     <header className="mb-8">
-                        <span className="font-label text-xs font-semibold uppercase tracking-widest text-primary mb-2 block">Weekly Schedule</span>
-                        <h1 className="font-headline text-4xl font-bold tracking-tight">Your Editorial Kitchen</h1>
+                        <span className="font-label text-sm font-semibold text-primary mb-1 block">Week of {weekLabel}</span>
+                        <h1 className="font-headline text-4xl font-bold">This Week&apos;s Menu</h1>
                     </header>
 
-                    {/* Day tab row — styled like desktop column headers */}
-                    <div className="flex gap-1 border-b border-outline-variant/20 mb-8 overflow-x-auto scrollbar-hide">
-                        {WEEK_DAYS.map((day) => {
-                            const isActive = day.value === selectedDay;
-                            const isToday = day.value === TODAY;
-                            return (
-                                <button
-                                    key={day.id}
-                                    onClick={() => setSelectedDay(day.value)}
-                                    className={`flex-1 min-w-[56px] flex flex-col items-center pb-3 pt-1 relative transition-all ${
-                                        isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-                                    }`}
-                                >
-                                    <span className={`font-label uppercase tracking-widest font-bold transition-all ${isActive ? 'text-xs text-primary' : 'text-[10px]'}`}>
-                                        {DAY_SHORT[day.name]}
-                                    </span>
-                                    <span className={`font-headline font-bold leading-none transition-all mt-0.5 ${isActive ? 'text-4xl' : 'text-lg'}`}>
-                                        {weekDates[day.value]}
-                                    </span>
-                                    {isToday && !isActive && (
-                                        <span className="w-1 h-1 rounded-full bg-primary mt-1"/>
-                                    )}
-                                    {isToday && isActive && (
-                                        <span className="font-label text-[8px] uppercase tracking-widest font-bold mt-1 text-primary/60">Today</span>
-                                    )}
-                                    {/* Active underline */}
-                                    {isActive && (
-                                        <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full"/>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {renderDayPicker()}
 
                     {/* 3-column meal grid — same cards as desktop */}
                     {WEEK_DAYS.filter(d => d.value === selectedDay).map(day => (
@@ -492,10 +463,10 @@ export default function DailyScheduleComponent() {
                             {MEAL_TYPES.map(mealType => (
                                 <div key={mealType} className="flex flex-col gap-3">
                                     <div className="flex items-center justify-between pb-2 border-b border-outline-variant/20">
-                                        <span className="font-headline text-base font-bold text-on-surface">
-                                            {mealType.charAt(0).toUpperCase() + mealType.slice(1)}
+                                        <span className="font-headline text-base font-bold text-on-surface flex items-center gap-1.5">
+                                            <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">{MEAL_ICONS[mealType]}</span>
+                                            {capitalize(mealType)}
                                         </span>
-                                        <span className="font-body text-[10px] text-outline italic">{MEAL_TIMES[mealType]}</span>
                                     </div>
                                     {renderMealSlot(day, mealType)}
                                 </div>
@@ -510,8 +481,8 @@ export default function DailyScheduleComponent() {
                     {/* Weekly Planner */}
                     <div className="col-span-9">
                         <header className="mb-10">
-                            <span className="font-label text-xs font-semibold uppercase tracking-widest text-primary mb-2 block">Weekly Schedule</span>
-                            <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight">Your Editorial Kitchen</h1>
+                            <span className="font-label text-sm font-semibold text-primary mb-1 block">Week of {weekLabel}</span>
+                            <h1 className="font-headline text-5xl font-bold">This Week&apos;s Menu</h1>
                         </header>
 
                         <div className="grid grid-cols-7 gap-4">
@@ -521,15 +492,20 @@ export default function DailyScheduleComponent() {
                                 return (
                                     <div
                                         key={day.id}
-                                        className={`col-span-1 flex flex-col gap-4 rounded-2xl transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 px-2 py-3 -mx-2' : ''}`}
-                                        onClick={() => setSelectedDay(day.value)}
+                                        className={`col-span-1 flex flex-col gap-4 rounded-3xl p-2 -m-2 transition-colors duration-300 ${isSelected ? 'bg-primary/[0.07]' : ''}`}
                                     >
-                                        <div className={`pb-2 border-b ${isSelected ? 'border-primary/30' : 'border-outline-variant/20'}`}>
-                                            <h2 className={`font-headline text-xl font-bold ${isSelected ? 'text-primary' : ''}`}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedDay(day.value)}
+                                            aria-pressed={isSelected}
+                                            className={`text-left pb-2 border-b ${isSelected ? 'border-primary/30' : 'border-outline-variant/20'}`}
+                                        >
+                                            <span className={`font-headline text-xl font-bold flex items-baseline gap-1.5 ${isToday ? 'text-primary' : ''}`}>
                                                 {DAY_SHORT[day.name]}
-                                                {isToday && <span className="ml-1.5 text-[9px] font-label font-bold uppercase tracking-widest text-primary/70">Today</span>}
-                                            </h2>
-                                        </div>
+                                                <span className={`font-label text-sm font-semibold tabular-nums ${isToday ? 'text-primary' : 'text-on-surface-variant'}`}>{weekDates[day.value]}</span>
+                                                {isToday && <span className="ml-auto self-center text-[11px] font-label font-semibold text-primary">Today</span>}
+                                            </span>
+                                        </button>
                                         <div className="space-y-3">
                                             {MEAL_TYPES.map(mealType => renderMealSlot(day, mealType))}
                                         </div>
@@ -548,13 +524,11 @@ export default function DailyScheduleComponent() {
                                     <h2 className="font-headline text-2xl font-bold mb-6">Recommendations</h2>
                                     <div className="space-y-6">
                                         {allRecipe.slice(0, 3).map(recipe => (
-                                            <div
+                                            <button
+                                                type="button"
                                                 key={recipe.recipeId}
-                                                className="group cursor-pointer"
-                                                onClick={() => {
-                                                    setIsRecipeDetailsOpen(true);
-                                                    setSelectedRecipeForDetails(recipe);
-                                                }}
+                                                className="group block w-full text-left"
+                                                onClick={() => openDetails(recipe)}
                                             >
                                                 <div className="flex gap-4 items-start">
                                                     <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-surface-container-high">
@@ -573,9 +547,9 @@ export default function DailyScheduleComponent() {
                                                         )}
                                                     </div>
                                                     <div className="flex-grow">
-                                                        <h3 className="font-headline text-sm font-semibold leading-tight group-hover:text-primary transition-colors">
+                                                        <span className="block font-headline text-sm font-semibold leading-tight group-hover:text-primary transition-colors">
                                                             {recipe.name}
-                                                        </h3>
+                                                        </span>
                                                         <div className="flex gap-2 mt-2 items-center flex-wrap">
                                                             {recipe.mealType?.slice(0, 1).map(tag => (
                                                                 <span key={tag} className="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[9px] font-bold font-label uppercase tracking-tighter">
@@ -590,12 +564,12 @@ export default function DailyScheduleComponent() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            </button>
                                         ))}
                                     </div>
-                                    <button className="w-full mt-10 py-4 bg-gradient-to-br from-primary to-primary-container text-white rounded-full font-label text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
-                                        View Full Library
-                                    </button>
+                                    <Link href="/" className="pressable flex items-center justify-center w-full mt-10 h-12 bg-primary text-on-primary rounded-full font-body text-[15px] font-semibold hover:bg-primary/90">
+                                        Browse All Recipes
+                                    </Link>
                                 </div>
                                 <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-secondary/5 rounded-full blur-3xl"/>
                                 <div className="absolute -top-10 -left-10 w-40 h-40 bg-primary/5 rounded-full blur-3xl"/>

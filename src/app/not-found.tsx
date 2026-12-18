@@ -1,25 +1,25 @@
-'use client'
-
 import Link from "next/link";
-import {getLinkTextCss, getMainBodyCss} from "@/app/utils/CssUtils";
 
 export default function NotFound() {
     return (
-        <section className={getMainBodyCss()}>
-            <div className="max-w-4xl mx-auto p-6">
-                <p className="text-base/8 font-semibold text-red-500">404</p>
-                <h1 className="mt-4 text-pretty text-5xl font-semibold tracking-tight text-gray-900 sm:text-6xl">
+        <section className="min-h-[80dvh] flex items-center justify-center px-6 pt-[calc(3.5rem+env(safe-area-inset-top))]">
+            <div className="max-w-md text-center">
+                <span className="material-symbols-outlined text-6xl text-primary-container" aria-hidden="true">soup_kitchen</span>
+                <p className="mt-4 font-label text-sm font-semibold text-primary">404</p>
+                <h1 className="mt-2 font-headline text-4xl sm:text-5xl font-bold text-on-surface">
                     Page not found
                 </h1>
-                <p className="mt-6 text-pretty text-lg font-medium text-gray-500 sm:text-xl/8">
-                    Sorry, we couldn’t find the page you’re looking for.
+                <p className="mt-4 font-body text-lg text-on-surface-variant">
+                    This page isn’t on the menu. It may have moved, or the link might be wrong.
                 </p>
-                <div className="mt-10">
-                    <Link href="/" className={getLinkTextCss()}>
-                        <span aria-hidden="true">&larr;</span> Back to home
-                    </Link>
-                </div>
+                <Link
+                    href="/"
+                    className="pressable mt-8 inline-flex items-center gap-2 h-12 px-6 rounded-full bg-primary text-on-primary font-body font-semibold"
+                >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+                    Back to recipes
+                </Link>
             </div>
         </section>
-    )
+    );
 }

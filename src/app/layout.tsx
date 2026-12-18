@@ -25,12 +25,13 @@ export const viewport: Viewport = {
     themeColor: "#3c692f",
     width: "device-width",
     initialScale: 1,
-    minimumScale: 1,
+    // Lets content extend under the notch / home indicator; safe-area insets keep chrome clear of them
+    viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
     title: "Lochu's Recipe",
-    description: "Lochu's Cafe where Nature reside",
+    description: "Lochu's Cafe where Nature resides",
     manifest: "/manifest.json",
     appleWebApp: {
         capable: true,
@@ -47,7 +48,7 @@ export default function RootLayout({
     return (
         <html lang="en">
         <head>
-            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"/>
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"/>
             <link rel="apple-touch-icon" href="/lochu_s_cafe_icon.png"/>
         </head>
         <body
@@ -58,8 +59,8 @@ export default function RootLayout({
             <RecipeProvider>
                 <NavigationMenu/>
                 <main>{children}</main>
-                <footer className="w-full py-4 text-center">
-                    <p className="text-xs font-label text-on-surface/40">
+                <footer className="w-full pt-6 pb-[calc(var(--tabbar-h)+1.5rem)] md:pb-8 text-center">
+                    <p className="text-xs font-label text-on-surface-variant/70">
                         Powered by{' '}
                         <a href="https://www.kshitijstudio.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors font-semibold">
                             KshitijStudio

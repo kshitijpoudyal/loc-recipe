@@ -18,11 +18,11 @@ export default function AddRecipePage() {
     }, [router, user, authLoading]);
 
     if (authLoading || !user) {
-        return <LoaderComponent loading={true} message="Please Login! Redirecting..."/>;
+        return <LoaderComponent loading={true} message={authLoading ? undefined : "Sign in to add a recipe…"}/>;
     }
 
     return (
-        <section className="md:pt-24 min-h-screen bg-background">
+        <section className="md:pt-16 min-h-screen bg-background">
             <AddRecipeComponent/>
         </section>
     );

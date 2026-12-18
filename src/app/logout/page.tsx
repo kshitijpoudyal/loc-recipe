@@ -3,7 +3,7 @@ import React, {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {logoutUser} from "@/app/utils/firebaseUtils/User";
 import {redirectToHome} from "@/app/utils/routerUtils/RouterUtils";
-import {getMainBodyCss} from "@/app/utils/CssUtils";
+
 import {LoaderComponent} from "@/app/components/baseComponents/LoaderView";
 import {Alert} from "@/app/components/Alerts";
 
@@ -24,7 +24,7 @@ export default function LogoutPage() {
     }, [router]);
 
     return (
-        <section className={getMainBodyCss()}>
+        <section className="min-h-[100dvh]">
             {error ? (
                 <div className="p-6 max-w-md mx-auto">
                     <Alert message={error} type="error" onDismiss={() => redirectToHome(router)} />

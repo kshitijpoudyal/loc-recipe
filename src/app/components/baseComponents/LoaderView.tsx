@@ -1,5 +1,4 @@
 import React from "react";
-import {getSpinnerCss} from "@/app/utils/CssUtils";
 
 interface LoaderComponentProps {
     loading: boolean;
@@ -7,17 +6,15 @@ interface LoaderComponentProps {
 }
 
 export const LoaderComponent: React.FC<LoaderComponentProps> = ({loading, message}) => {
-    if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen">
-                <div className={getSpinnerCss()}></div>
-                <div>
-                    {message && (
-                        <p className="text-sm font-medium text-gray-900 mt-4">{message}</p>
-                    )}
-                </div>
-            </div>
-        );
-    }
-    return <></>;
+    if (!loading) return null;
+    return (
+        <div role="status" aria-live="polite" className="flex flex-col items-center justify-center min-h-[100dvh] gap-4">
+            <span className="w-8 h-8 rounded-full border-[3px] border-primary/15 border-t-primary animate-spin"/>
+            {message ? (
+                <p className="font-body text-sm text-on-surface-variant">{message}</p>
+            ) : (
+                <span className="sr-only">Loading</span>
+            )}
+        </div>
+    );
 };

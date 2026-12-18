@@ -9,16 +9,18 @@ export const fetchFromUser = async (userId: string): Promise<Recipe[]> => {
     return snapshot.docs.map(d => ({recipeId: d.id, ...d.data()})) as Recipe[];
 };
 
+// Recipes authored by the global account are shown without an author
+const hideGlobalAuthor = (r: Recipe): Recipe =>
+    r.createdBy === globalUserId ? {...r, createdByName: undefined} : r;
+
 export const fetchAllRecipes = async (userId?: string): Promise<Recipe[]> => {
-    const globalRecipes = (await fetchFromUser(globalUserId)).map(r =>
-        r.createdBy === globalUserId ? { ...r, createdByName: "Lochu's Recipe" } : r
-    );
-    if (!userId || userId === globalUserId) return globalRecipes;
+    const globalRecipes = await fetchFromUser(globalUserId);
+    if (!userId || userId === globalUserId) return globalRecipes.map(hideGlobalAuthor);
     const userRecipes = await fetchFromUser(userId);
     // Merge: user's own copy takes precedence over global (same recipeId)
     const map = new Map(globalRecipes.map(r => [r.recipeId!, r]));
     for (const r of userRecipes) map.set(r.recipeId!, r);
-    return Array.from(map.values());
+    return Array.from(map.values()).map(hideGlobalAuthor);
 };
 
 export const findRecipeById = (_recipes: Recipe[], recipeId: string): Recipe | undefined => {
@@ -72,8 +74,8 @@ const buildRecipeData = (recipe: Recipe): Record<string, unknown> => {
         nutrition: recipe.nutrition,
         isPublic: recipe.isPublic ?? false,
         createdBy: recipe.createdBy,
-        createdByName: recipe.createdByName,
     };
+    if (recipe.createdByName !== undefined) data.createdByName = recipe.createdByName;
     if (recipe.prepTime !== undefined) data.prepTime = recipe.prepTime;
     if (recipe.cookTime !== undefined) data.cookTime = recipe.cookTime;
     if (recipe.servings !== undefined) data.servings = recipe.servings;

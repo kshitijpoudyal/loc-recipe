@@ -7,9 +7,9 @@ import {Recipe} from "@/app/data/DataInterface";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {getUserDisplayName} from "@/app/utils/firebaseUtils/User";
-import {FloatingAlert} from "@/app/components/Alerts";
 import {rowsToIngredients} from "@/app/utils/ingredientUtils";
 import {MEAL_TYPE_REQUIRED_MESSAGE, mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
+import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
 
 const MEAL_TYPE_OPTIONS = ["Breakfast", "Lunch", "Dinner"];
 const AGE_GROUP_OPTIONS = ["Adult", "Kids"];
@@ -27,8 +27,15 @@ export default function AddRecipeComponent() {
         }
     }, [user?.uid]);
 
-    const [successMessage, setSuccessMessage] = useState<string | null>(null);
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [toast, setToast] = useState<{type: 'success' | 'error'; message: string} | null>(null);
+    const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
+    // Toasts confirm and get out of the way
+    useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), toast.type === 'success' ? 3500 : 6000);
+        return () => clearTimeout(t);
+    }, [toast]);
     const [name, setName] = useState('');
     const [prepTime, setPrepTime] = useState<number | ''>('');
     const [cookTime, setCookTime] = useState<number | ''>('');
@@ -88,6 +95,13 @@ export default function AddRecipeComponent() {
 
     const addStep = () => {
         setSteps(s => [...s, '']);
+    };
+
+    const hasDraft = !!(name || prepTime !== '' || cookTime !== '' || servings !== '' || mealType.length || ageGroup.length
+        || ingredientRows.some(r => r.qty || r.name) || steps.some(Boolean) || calories || protein || carbohydrates || fats || fiber || selectedImage);
+
+    const requestClear = () => {
+        if (hasDraft) setConfirmClearOpen(true);
     };
 
     const clearForm = () => {
@@ -188,15 +202,15 @@ export default function AddRecipeComponent() {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!user) {
-            setErrorMessage('Please sign in again to save recipes.');
+            setToast({type: 'error', message: 'Please sign in again to save recipes.'});
             return;
         }
         if (normalizeMealTypes(mealType).length === 0) {
-            setErrorMessage(MEAL_TYPE_REQUIRED_MESSAGE);
+            setToast({type: 'error', message: MEAL_TYPE_REQUIRED_MESSAGE});
             return;
         }
         setLoading(true);
-        setErrorMessage(null);
+        setToast(null);
 
         try {
             const ingredients = rowsToIngredients(ingredientRows);
@@ -229,13 +243,14 @@ export default function AddRecipeComponent() {
 
             await addRecipeToFirebase(recipe, user.uid);
             invalidate();
-            setSuccessMessage('Recipe added successfully!');
+            setToast({type: 'success', message: `“${name}” published`});
             clearForm();
+            window.scrollTo({top: 0, behavior: 'smooth'});
         } catch (error) {
             console.error("Error adding recipe:", error);
-            setErrorMessage(error instanceof Error && /^(Images|Please)/.test(error.message)
+            setToast({type: 'error', message: error instanceof Error && /^(Images|Please)/.test(error.message)
                 ? error.message
-                : "Couldn't save the recipe. Please try again.");
+                : 'Couldn’t publish. Check your connection and try again — your draft is still here.'});
         } finally {
             setLoading(false);
         }
@@ -244,15 +259,36 @@ export default function AddRecipeComponent() {
     return (
         <form onSubmit={handleSubmit}>
 
-            {successMessage && (
-                <FloatingAlert message={successMessage} type="success" onDismiss={() => setSuccessMessage(null)} />
-            )}
-            {errorMessage && (
-                <FloatingAlert message={errorMessage} type="error" onDismiss={() => setErrorMessage(null)} />
-            )}
+            {/* Toast — anchored under the header, announced to screen readers */}
+            <div aria-live="polite" className="fixed top-[calc(4.25rem+env(safe-area-inset-top))] md:top-20 inset-x-0 z-[90] flex justify-center px-4 pointer-events-none">
+                {toast && (
+                    <div
+                        role={toast.type === 'error' ? 'alert' : 'status'}
+                        className="pointer-events-auto flex items-center gap-2.5 max-w-sm pl-4 pr-2 py-2 rounded-full bg-inverse-surface/95 backdrop-blur-xl text-inverse-on-surface shadow-[0_12px_40px_rgba(24,29,20,0.25)] animate-[fade-in_200ms_ease-out]"
+                    >
+                        <span className={`material-symbols-outlined text-[20px] ${toast.type === 'success' ? 'text-inverse-primary' : 'text-error-container'}`} aria-hidden="true">
+                            {toast.type === 'success' ? 'check_circle' : 'error'}
+                        </span>
+                        <span className="font-body text-sm">{toast.message}</span>
+                        <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" className="ml-1 w-7 h-7 flex-shrink-0 rounded-full flex items-center justify-center hover:bg-white/10">
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            <ConfirmDialog
+                isOpen={confirmClearOpen}
+                title="Clear Draft?"
+                message="Everything you’ve entered for this recipe will be removed."
+                confirmLabel="Clear"
+                variant="danger"
+                onConfirm={() => { clearForm(); setConfirmClearOpen(false); }}
+                onCancel={() => setConfirmClearOpen(false)}
+            />
 
             {/* ── Mobile layout ── */}
-            <div className="md:hidden pt-24 pb-64 px-6 max-w-2xl mx-auto space-y-10">
+            <div className="md:hidden pt-[calc(3.5rem+env(safe-area-inset-top)+1.5rem)] pb-48 px-5 max-w-2xl mx-auto space-y-10">
 
                 {/* 0. Import from URL */}
                 <section className="bg-surface-container-low rounded-2xl p-5">
@@ -262,8 +298,10 @@ export default function AddRecipeComponent() {
                         <button
                             type="button"
                             onClick={() => { setShowJsonImport(v => !v); setJsonStatus(null); }}
-                            className="ml-auto text-[10px] font-mono text-outline-variant/40 hover:text-outline-variant transition-colors select-none"
+                            className="ml-auto -my-1 px-2 py-1 rounded-md text-[11px] font-mono text-on-surface-variant/50 hover:text-on-surface-variant transition-colors"
                             title="Paste JSON"
+                            aria-label="Paste recipe JSON"
+                            aria-expanded={showJsonImport}
                         >{'{}'}</button>
                     </h3>
                     <div className="flex gap-2">
@@ -273,13 +311,15 @@ export default function AddRecipeComponent() {
                             onChange={e => setImportUrl(e.target.value)}
                             onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleImport())}
                             placeholder="Paste recipe URL…"
+                            aria-label="Recipe URL"
                             className="flex-1 bg-background rounded-xl px-4 py-3 font-body text-sm outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-outline-variant"
                         />
                         <button
                             type="button"
                             onClick={handleImport}
                             disabled={importLoading || !importUrl.trim()}
-                            className="px-4 py-3 rounded-xl bg-primary text-on-primary font-label text-xs font-bold disabled:opacity-40 active:scale-95 transition-all flex items-center gap-1"
+                            aria-label={importLoading ? "Importing" : "Import recipe"}
+                            className="pressable px-4 py-3 rounded-xl bg-primary text-on-primary font-label text-xs font-bold disabled:opacity-40 flex items-center gap-1"
                         >
                             {importLoading
                                 ? <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
@@ -344,6 +384,7 @@ export default function AddRecipeComponent() {
                     <input
                         type="text"
                         required
+                        aria-label="Recipe title"
                         value={name}
                         onChange={e => setName(e.target.value)}
                         placeholder="e.g. Heirloom Tomato & Basil Tart"
@@ -364,6 +405,9 @@ export default function AddRecipeComponent() {
                                 <span className="material-symbols-outlined text-primary text-sm">{field.icon}</span>
                                 <input
                                     type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    aria-label={field.label}
                                     value={field.value}
                                     onChange={e => field.onChange(e.target.value)}
                                     placeholder={field.placeholder}
@@ -383,6 +427,7 @@ export default function AddRecipeComponent() {
                                 key={option}
                                 type="button"
                                 onClick={() => toggleChip(option, mealType, setMealType)}
+                                aria-pressed={mealType.includes(option)}
                                 className={`px-4 py-2 rounded-full font-label text-xs font-bold flex items-center gap-1 active:scale-95 transition-all ${
                                     mealType.includes(option)
                                         ? 'bg-primary text-on-primary'
@@ -398,6 +443,7 @@ export default function AddRecipeComponent() {
                                 key={option}
                                 type="button"
                                 onClick={() => toggleChip(option, ageGroup, setAgeGroup)}
+                                aria-pressed={ageGroup.includes(option)}
                                 className={`px-4 py-2 rounded-full font-label text-xs font-bold flex items-center gap-1 active:scale-95 transition-all ${
                                     ageGroup.includes(option)
                                         ? 'bg-secondary-fixed text-on-secondary-fixed'
@@ -427,6 +473,10 @@ export default function AddRecipeComponent() {
                                 <div className="flex items-end gap-1">
                                     <input
                                         type="number"
+                                        inputMode="decimal"
+                                        min={0}
+                                        step="any"
+                                        aria-label={field.label}
                                         value={field.value}
                                         onChange={e => field.onChange(e.target.value)}
                                         className="w-full bg-transparent border-none p-0 focus:ring-0 font-headline text-xl font-bold outline-none"
@@ -453,6 +503,7 @@ export default function AddRecipeComponent() {
                                         value={row.qty}
                                         onChange={e => updateIngredientRow(index, 'qty', e.target.value)}
                                         placeholder="Qty"
+                                        aria-label={`Quantity for ingredient ${index + 1}`}
                                         className="w-full border-none bg-surface-container-low rounded-lg p-2 text-center text-sm font-body focus:ring-1 focus:ring-primary/30 outline-none"
                                     />
                                 </div>
@@ -462,11 +513,12 @@ export default function AddRecipeComponent() {
                                         value={row.name}
                                         onChange={e => updateIngredientRow(index, 'name', e.target.value)}
                                         placeholder="Ingredient name"
+                                        aria-label={`Ingredient ${index + 1}`}
                                         className="w-full border-none bg-surface-container-low rounded-lg p-2 text-sm font-body focus:ring-1 focus:ring-primary/30 outline-none"
                                     />
                                 </div>
-                                <button type="button" onClick={() => removeIngredientRow(index)} className="text-outline-variant hover:text-error transition-colors p-1">
-                                    <span className="material-symbols-outlined">delete</span>
+                                <button type="button" onClick={() => removeIngredientRow(index)} aria-label={`Remove ingredient ${index + 1}`} className="text-on-surface-variant/60 hover:text-error transition-colors p-2 -m-1">
+                                    <span className="material-symbols-outlined" aria-hidden="true">delete</span>
                                 </button>
                             </div>
                         ))}
@@ -495,12 +547,13 @@ export default function AddRecipeComponent() {
                                         value={step}
                                         onChange={e => updateStep(index, e.target.value)}
                                         placeholder="Describe this step..."
+                                        aria-label={`Step ${index + 1}`}
                                         className="w-full border-none bg-surface-container-low rounded-xl p-4 text-sm font-body focus:ring-1 focus:ring-primary/30 resize-none outline-none"
                                     />
                                 </div>
                                 {steps.length > 1 && (
-                                    <button type="button" onClick={() => removeStep(index)} className="text-outline-variant hover:text-error transition-colors p-1 mt-3">
-                                        <span className="material-symbols-outlined">close</span>
+                                    <button type="button" onClick={() => removeStep(index)} aria-label={`Remove step ${index + 1}`} className="text-on-surface-variant/60 hover:text-error transition-colors p-2 mt-2">
+                                        <span className="material-symbols-outlined" aria-hidden="true">close</span>
                                     </button>
                                 )}
                             </div>
@@ -514,19 +567,20 @@ export default function AddRecipeComponent() {
             </div>
 
             {/* Mobile fixed footer */}
-            <footer className="fixed bottom-0 left-0 w-full z-30 pt-4 pb-24 px-6 bg-surface/95 backdrop-blur-md md:hidden">
+            <footer className="fixed bottom-0 left-0 w-full z-30 pt-3 pb-[calc(var(--tabbar-h)+0.75rem)] px-5 material-chrome md:hidden">
                 <div className="max-w-2xl mx-auto grid grid-cols-2 gap-4">
                     <button
                         type="button"
-                        onClick={clearForm}
-                        className="w-full h-14 rounded-full font-label font-semibold text-primary border-2 border-primary/20 hover:bg-primary/5 active:scale-95 transition-all"
+                        onClick={requestClear}
+                        disabled={!hasDraft}
+                        className="pressable w-full h-12 rounded-full font-body font-semibold text-on-surface bg-on-surface/5 disabled:opacity-40"
                     >
                         Clear Draft
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
-                        className={`w-full h-14 rounded-full font-label font-semibold text-white bg-gradient-to-br from-primary to-primary-container shadow-lg shadow-primary/20 active:scale-95 transition-all ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className="pressable w-full h-12 rounded-full font-body font-semibold text-on-primary bg-primary disabled:opacity-60"
                     >
                         {loading ? 'Publishing...' : 'Publish Recipe'}
                     </button>
@@ -534,7 +588,7 @@ export default function AddRecipeComponent() {
             </footer>
 
             {/* ── Desktop layout ── */}
-            <div className="hidden md:block pb-24 px-4 sm:px-6 md:px-8 max-w-5xl mx-auto">
+            <div className="hidden md:block pt-12 pb-24 px-8 max-w-5xl mx-auto">
                 {/* Page Header */}
                 <header className="mb-12 text-center">
                     <span className="inline-block text-sm uppercase tracking-[0.2em] font-label font-semibold text-secondary mb-3">
@@ -557,8 +611,10 @@ export default function AddRecipeComponent() {
                             <button
                                 type="button"
                                 onClick={() => { setShowJsonImport(v => !v); setJsonStatus(null); }}
-                                className="ml-auto text-[11px] font-mono text-outline-variant/40 hover:text-outline-variant transition-colors select-none"
+                                className="ml-auto -my-1 px-2 py-1 rounded-md text-[11px] font-mono text-on-surface-variant/50 hover:text-on-surface-variant transition-colors"
                                 title="Paste JSON"
+                                aria-label="Paste recipe JSON"
+                                aria-expanded={showJsonImport}
                             >{'{}'}</button>
                         </h3>
                         <div className="flex gap-3">
@@ -568,6 +624,7 @@ export default function AddRecipeComponent() {
                                 onChange={e => setImportUrl(e.target.value)}
                                 onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleImport())}
                                 placeholder="Paste a recipe URL from any website…"
+                                aria-label="Recipe URL"
                                 className="flex-1 bg-background rounded-xl px-5 py-3 font-body text-sm outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-outline-variant"
                             />
                             <button
@@ -642,6 +699,7 @@ export default function AddRecipeComponent() {
                             <input
                                 type="text"
                                 required
+                                aria-label="Recipe title"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
                                 placeholder="e.g., Heirloom Tomato & Burrata Salad"
@@ -658,6 +716,9 @@ export default function AddRecipeComponent() {
                                 <div className="flex items-end gap-2">
                                     <input
                                         type="number"
+                                        inputMode="numeric"
+                                        min={0}
+                                        aria-label={field.label}
                                         value={field.value}
                                         onChange={e => field.onChange(e.target.value)}
                                         className="w-20 bg-transparent border-0 border-b border-outline-variant/30 focus:border-primary focus:ring-0 text-2xl font-headline font-bold text-on-surface transition-all outline-none"
@@ -671,6 +732,7 @@ export default function AddRecipeComponent() {
                             <div className="flex flex-wrap gap-2">
                                 {MEAL_TYPE_OPTIONS.map(option => (
                                     <button key={option} type="button" onClick={() => toggleChip(option, mealType, setMealType)}
+                                aria-pressed={mealType.includes(option)}
                                         className={`px-4 py-1 rounded-full text-xs font-semibold font-label transition-colors ${mealType.includes(option) ? 'bg-primary text-on-primary' : 'bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high'}`}>
                                         {option}
                                     </button>
@@ -682,6 +744,7 @@ export default function AddRecipeComponent() {
                             <div className="flex flex-wrap gap-2">
                                 {AGE_GROUP_OPTIONS.map(option => (
                                     <button key={option} type="button" onClick={() => toggleChip(option, ageGroup, setAgeGroup)}
+                                aria-pressed={ageGroup.includes(option)}
                                         className={`px-4 py-1 rounded-full text-xs font-semibold font-label transition-colors ${ageGroup.includes(option) ? 'bg-primary text-on-primary' : 'bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high'}`}>
                                         {option}
                                     </button>
@@ -701,7 +764,7 @@ export default function AddRecipeComponent() {
                                     <div key={field.label}>
                                         <p className="text-[10px] uppercase tracking-widest font-label font-bold text-outline mb-2">{field.label}</p>
                                         <div className="flex items-end gap-1">
-                                            <input type="number" value={field.value} onChange={e => field.onChange(e.target.value)}
+                                            <input type="number" inputMode="decimal" min={0} step="any" aria-label={field.label} value={field.value} onChange={e => field.onChange(e.target.value)}
                                                 className="w-16 bg-transparent border-0 border-b border-outline-variant/30 focus:border-primary focus:ring-0 text-xl font-headline font-bold text-on-surface transition-all outline-none"/>
                                             <span className="text-xs text-on-surface-variant font-label mb-1">{field.unit}</span>
                                         </div>
@@ -721,15 +784,15 @@ export default function AddRecipeComponent() {
                             {ingredientRows.map((row, index) => (
                                 <div key={index} className="grid grid-cols-12 gap-2 sm:gap-4 items-center">
                                     <div className="col-span-3">
-                                        <input type="text" value={row.qty} onChange={e => updateIngredientRow(index, 'qty', e.target.value)} placeholder="Qty (e.g. 200g)"
-                                            className="w-full bg-surface-container-low border-0 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
+                                        <input type="text" value={row.qty} onChange={e => updateIngredientRow(index, 'qty', e.target.value)} placeholder="Qty (e.g. 200g)" aria-label={`Quantity for ingredient ${index + 1}`}
+                                            className="w-full bg-background border-0 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
                                     </div>
                                     <div className="col-span-8">
-                                        <input type="text" value={row.name} onChange={e => updateIngredientRow(index, 'name', e.target.value)} placeholder="Ingredient name"
-                                            className="w-full bg-surface-container-low border-0 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
+                                        <input type="text" value={row.name} onChange={e => updateIngredientRow(index, 'name', e.target.value)} placeholder="Ingredient name" aria-label={`Ingredient ${index + 1}`}
+                                            className="w-full bg-background border-0 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
                                     </div>
                                     <div className="col-span-1 text-right">
-                                        <button type="button" onClick={() => removeIngredientRow(index)} className="material-symbols-outlined text-outline-variant hover:text-error transition-colors">delete</button>
+                                        <button type="button" onClick={() => removeIngredientRow(index)} aria-label={`Remove ingredient ${index + 1}`} className="p-2 -m-2 rounded-full text-on-surface-variant/60 hover:text-error transition-colors"><span className="material-symbols-outlined" aria-hidden="true">delete</span></button>
                                     </div>
                                 </div>
                             ))}
@@ -753,12 +816,12 @@ export default function AddRecipeComponent() {
                                         {index + 1}
                                     </div>
                                     <div className="flex-grow bg-surface-container-low p-6 rounded-xl group-hover:bg-surface-container transition-colors relative">
-                                        <textarea rows={3} value={step} onChange={e => updateStep(index, e.target.value)}
+                                        <textarea rows={3} value={step} onChange={e => updateStep(index, e.target.value)} aria-label={`Step ${index + 1}`}
                                             placeholder={index === 0 ? "Describe the first step of your culinary journey..." : "What happens next?"}
                                             className="w-full bg-transparent border-0 p-0 focus:ring-0 text-on-surface placeholder:text-outline-variant resize-none outline-none"/>
                                         {steps.length > 1 && (
-                                            <button type="button" onClick={() => removeStep(index)} className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-outline-variant hover:text-error">
-                                                <span className="material-symbols-outlined text-sm">delete</span>
+                                            <button type="button" onClick={() => removeStep(index)} aria-label={`Remove step ${index + 1}`} className="absolute top-3 right-3 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-on-surface-variant/60 hover:text-error">
+                                                <span className="material-symbols-outlined text-sm" aria-hidden="true">delete</span>
                                             </button>
                                         )}
                                     </div>
@@ -773,12 +836,12 @@ export default function AddRecipeComponent() {
 
                     {/* Sticky Action Bar */}
                     <div className="sticky bottom-8 flex justify-center pt-8">
-                        <div className="bg-surface-container-highest/90 backdrop-blur-xl px-4 py-3 rounded-full shadow-xl flex items-center gap-4">
-                            <button type="button" onClick={clearForm} className="px-8 py-3 rounded-full text-on-surface font-label font-bold text-sm hover:bg-surface-container-high transition-colors">
+                        <div className="material-chrome p-1.5 rounded-full shadow-[0_12px_40px_rgba(24,29,20,0.16)] ring-1 ring-on-surface/5 flex items-center gap-1">
+                            <button type="button" onClick={requestClear} disabled={!hasDraft} className="pressable px-6 h-11 rounded-full text-on-surface font-body font-semibold text-[15px] hover:bg-on-surface/5 disabled:opacity-40">
                                 Clear Draft
                             </button>
                             <button type="submit" disabled={loading}
-                                className={`bg-gradient-to-br from-primary to-primary-container px-10 py-3 rounded-full text-white font-label font-bold text-sm shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}>
+                                className="pressable bg-primary px-8 h-11 rounded-full text-on-primary font-body font-semibold text-[15px] hover:bg-primary/90 disabled:opacity-60">
                                 {loading ? 'Publishing...' : 'Publish Recipe'}
                             </button>
                         </div>
