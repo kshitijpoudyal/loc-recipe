@@ -9,6 +9,8 @@ import {isOptimizableImage} from "@/app/utils/imageUtils";
 import {updateSchedule} from "@/app/utils/firebaseUtils/DailySchedule";
 import {Alert} from "@/app/components/Alerts";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
+import {MEAL_TYPES} from "@/app/data/ConstData";
+import {hasNoMealType, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
 
 export interface AssignRecipeToWeekDayProps {
     isOpen: boolean;
@@ -24,8 +26,6 @@ const MEAL_ICONS: Record<MealType, string> = {
     lunch: 'lunch_dining',
     dinner: 'dinner_dining',
 };
-
-const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
 export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
     isOpen,
@@ -49,7 +49,11 @@ export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
             result = result.filter(r => r.createdBy === user.uid);
         }
         if (mealFilters.length > 0) {
-            result = result.filter(r => mealFilters.some(m => r.mealType?.includes(m)));
+            // Recipes without a usable meal type always show, so they can still be planned.
+            result = result.filter(r => {
+                const types = normalizeMealTypes(r.mealType);
+                return types.length === 0 || mealFilters.some(m => types.includes(m));
+            });
         }
         const q = search.trim().toLowerCase();
         if (q) result = result.filter(r => r.name.toLowerCase().includes(q));
@@ -153,10 +157,10 @@ export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
                                     {MEAL_TYPES.map(m => (
                                         <button
                                             key={m}
+                                            aria-pressed={mealFilters.includes(m)}
                                             onClick={() => setMealFilters(prev =>
-                                                prev.includes(m)
-                                                    ? prev.length > 1 ? prev.filter(f => f !== m) : prev
-                                                    : [...prev, m]
+                                                // Turning every filter off shows recipes for all meals.
+                                                prev.includes(m) ? prev.filter(f => f !== m) : [...prev, m]
                                             )}
                                             className={`flex items-center gap-0.5 px-3 py-1 rounded-full text-[11px] font-semibold font-label tracking-wide transition-colors ${
                                                 mealFilters.includes(m)
@@ -239,11 +243,16 @@ export const AssignRecipeToWeekDay: React.FC<AssignRecipeToWeekDayProps> = ({
                                                             {recipe.name}
                                                         </p>
                                                         <div className="flex gap-1.5 mt-1 flex-wrap items-center">
-                                                            {recipe.mealType?.slice(0, 2).map(t => (
+                                                            {normalizeMealTypes(recipe.mealType).slice(0, 2).map(t => (
                                                                 <span key={t} className="px-2 py-0.5 bg-secondary-fixed text-on-secondary-fixed rounded-full text-[9px] font-semibold tracking-wider uppercase font-label">
                                                                     {t}
                                                                 </span>
                                                             ))}
+                                                            {hasNoMealType(recipe.mealType) && (
+                                                                <span className="px-2 py-0.5 bg-surface-container-highest text-on-surface-variant rounded-full text-[9px] font-semibold tracking-wider uppercase font-label">
+                                                                    No meal type
+                                                                </span>
+                                                            )}
                                                             {((recipe.prepTime ?? 0) + (recipe.cookTime ?? 0)) > 0 && (
                                                                 <span className="text-[10px] text-outline font-label">
                                                                     {(recipe.prepTime ?? 0) + (recipe.cookTime ?? 0)}m

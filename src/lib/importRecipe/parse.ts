@@ -1,5 +1,7 @@
 // Pure parsing helpers for the recipe importer (no network access here).
 
+import {normalizeMealTypes} from '@/app/utils/mealTypeUtils';
+
 
 export function parseDuration(iso?: string): number | undefined {
     if (!iso) return undefined;
@@ -100,10 +102,12 @@ export function findRecipeJsonLd(html: string): Record<string, unknown> | null {
 
 export function mapJsonLd(ld: Record<string, unknown>) {
     const nutrition = ld.nutrition as Record<string, unknown> | undefined;
+    // recipeCategory may be a string, an array, or a comma-separated list.
     const rawCategory = ld.recipeCategory;
-    const categories = (Array.isArray(rawCategory) ? rawCategory : [rawCategory])
-        .map(c => String(c ?? '').toLowerCase())
-        .filter(c => ['breakfast', 'lunch', 'dinner'].includes(c));
+    const categories = normalizeMealTypes(
+        (Array.isArray(rawCategory) ? rawCategory : [rawCategory])
+            .flatMap(c => String(c ?? '').split(','))
+    );
 
     return {
         name: String(ld.name ?? ''),

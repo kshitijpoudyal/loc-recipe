@@ -9,6 +9,7 @@ import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {getUserDisplayName} from "@/app/utils/firebaseUtils/User";
 import {FloatingAlert} from "@/app/components/Alerts";
 import {rowsToIngredients} from "@/app/utils/ingredientUtils";
+import {MEAL_TYPE_REQUIRED_MESSAGE, mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
 
 const MEAL_TYPE_OPTIONS = ["Breakfast", "Lunch", "Dinner"];
 const AGE_GROUP_OPTIONS = ["Adult", "Kids"];
@@ -120,7 +121,8 @@ export default function AddRecipeComponent() {
         if (data.prepTime) setPrepTime(data.prepTime);
         if (data.cookTime) setCookTime(data.cookTime);
         if (data.servings) setServings(data.servings);
-        if (data.mealType?.length) setMealType(data.mealType.map(m => m.charAt(0).toUpperCase() + m.slice(1)));
+        const importedMealTypes = normalizeMealTypes(data.mealType);
+        if (importedMealTypes.length) setMealType(importedMealTypes.map(mealTypeLabel));
         if (data.ingredients?.length) setIngredientRows(data.ingredients);
         if (data.steps?.length) setSteps(data.steps);
         if (data.nutrition) {
@@ -189,6 +191,10 @@ export default function AddRecipeComponent() {
             setErrorMessage('Please sign in again to save recipes.');
             return;
         }
+        if (normalizeMealTypes(mealType).length === 0) {
+            setErrorMessage(MEAL_TYPE_REQUIRED_MESSAGE);
+            return;
+        }
         setLoading(true);
         setErrorMessage(null);
 
@@ -200,7 +206,7 @@ export default function AddRecipeComponent() {
                 prepTime: prepTime !== '' ? Number(prepTime) : undefined,
                 cookTime: cookTime !== '' ? Number(cookTime) : undefined,
                 servings: servings !== '' ? Number(servings) : undefined,
-                mealType: mealType.map(m => m.toLowerCase()),
+                mealType: normalizeMealTypes(mealType),
                 ageGroup: ageGroup.map(a => a.toLowerCase()),
                 createdByName: firestoreDisplayName || user?.displayName || user?.email || undefined,
                 ingredients,
@@ -369,7 +375,7 @@ export default function AddRecipeComponent() {
 
                 {/* 4. Meal Type + Age Group */}
                 <section>
-                    <h3 className="font-label text-xs uppercase tracking-[0.15em] font-semibold text-primary mb-4">Meal Type &amp; Age Group</h3>
+                    <h3 className="font-label text-xs uppercase tracking-[0.15em] font-semibold text-primary mb-4">Meal Type<span className="text-error" aria-hidden="true"> *</span><span className="sr-only"> (required)</span> &amp; Age Group</h3>
                     <div className="flex flex-wrap gap-2">
                         {MEAL_TYPE_OPTIONS.map(option => (
                             <button
@@ -660,7 +666,7 @@ export default function AddRecipeComponent() {
                             </div>
                         ))}
                         <div className="bg-surface-container-low p-5 sm:p-8 rounded-xl flex flex-col justify-between">
-                            <label className="block text-xs uppercase tracking-widest font-label font-bold text-on-surface-variant mb-4">Meal Type</label>
+                            <label className="block text-xs uppercase tracking-widest font-label font-bold text-on-surface-variant mb-4">Meal Type<span className="text-error" aria-hidden="true"> *</span><span className="sr-only"> (required)</span></label>
                             <div className="flex flex-wrap gap-2">
                                 {MEAL_TYPE_OPTIONS.map(option => (
                                     <button key={option} type="button" onClick={() => toggleChip(option, mealType, setMealType)}

@@ -27,7 +27,8 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Browse, search and filter recipes | Home page; filter by meal type or "my recipes" |
 | Recipe details | Modal with ingredients, steps, nutrition, image |
 | Weekly meal schedule | Per user; current weekday selected by default |
-| Assign recipes to a day + meal slot | Picker with search and filters; deselect to remove |
+| Assign recipes to a day + meal slot | Picker with search and filters; deselect to remove. Recipes without a meal type always show |
+| Add to plan from a recipe | Day + meal picker in the recipe details modal; appends to the slot |
 | Installable PWA | Manifest + service worker |
 | Responsive layout | Mobile-first, adapts to desktop |
 
@@ -54,7 +55,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 
 **Create**
 1. `/add-recipe`: optionally import from a URL or pasted JSON to pre-fill the form.
-2. Fill in name, times, servings, meal type, age group, ingredients (amount + name), steps, nutrition and an image.
+2. Fill in name, times, servings, meal type (at least one required), age group, ingredients (amount + name), steps, nutrition and an image.
 3. On save: the image (if any) is uploaded, then the recipe is written to `users/{uid}/recipe`.
 4. A success or error message is shown; on success the form is cleared.
 

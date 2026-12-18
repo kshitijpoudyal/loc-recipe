@@ -4,6 +4,7 @@ import Image from "next/image";
 import {isOptimizableImage} from "@/app/utils/imageUtils";
 import {Recipe} from "@/app/data/DataInterface";
 import {useState} from "react";
+import AddToPlan from "@/app/components/AddToPlan";
 
 export interface RecipeDetailsTemplate {
     isOpen: boolean;
@@ -12,9 +13,11 @@ export interface RecipeDetailsTemplate {
     onDelete?: () => void;
     onEdit?: () => void;
     onTogglePublic?: () => void;
+    /** Called after the recipe is added to the weekly plan from this modal. */
+    onAddedToPlan?: () => void;
 }
 
-export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, onDelete, onEdit, onTogglePublic}: RecipeDetailsTemplate) {
+export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, onDelete, onEdit, onTogglePublic, onAddedToPlan}: RecipeDetailsTemplate) {
     const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
 
     function toggleIngredient(idx: number) {
@@ -152,6 +155,8 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                                     </div>
                                 </div>
                             </header>
+
+                            <AddToPlan recipe={recipe} onAdded={onAddedToPlan}/>
 
                             {/* Body */}
                             <div className="px-6 md:px-10 py-10 grid grid-cols-1 md:grid-cols-12 gap-10">

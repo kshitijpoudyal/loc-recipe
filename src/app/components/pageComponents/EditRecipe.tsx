@@ -10,6 +10,7 @@ import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {Alert} from "@/app/components/Alerts";
 import {joinAmount, rowsToIngredients} from "@/app/utils/ingredientUtils";
+import {MEAL_TYPE_REQUIRED_MESSAGE, mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
 
 const MEAL_TYPE_OPTIONS = ["Breakfast", "Lunch", "Dinner"];
 const AGE_GROUP_OPTIONS = ["Adult", "Kids"];
@@ -33,7 +34,8 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
     const [prepTime, setPrepTime] = useState<number | ''>(recipe.prepTime ?? '');
     const [cookTime, setCookTime] = useState<number | ''>(recipe.cookTime ?? '');
     const [servings, setServings] = useState<number | ''>(recipe.servings ?? '');
-    const [mealType, setMealType] = useState<string[]>(recipe.mealType?.map(m => m.charAt(0).toUpperCase() + m.slice(1)) ?? []);
+    // Normalise so stored values like "snacks" or "Dinner" line up with the chips and can be fixed here.
+    const [mealType, setMealType] = useState<string[]>(normalizeMealTypes(recipe.mealType).map(mealTypeLabel));
     const [ageGroup, setAgeGroup] = useState<string[]>(recipe.ageGroup?.map(a => a.charAt(0).toUpperCase() + a.slice(1)) ?? []);
     const [ingredientRows, setIngredientRows] = useState<IngredientRow[]>(toIngredientRows(recipe));
     const [steps, setSteps] = useState<string[]>(recipe.steps?.length ? recipe.steps : ['']);
@@ -80,6 +82,10 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!recipe.recipeId) return;
+        if (normalizeMealTypes(mealType).length === 0) {
+            setErrorMessage(MEAL_TYPE_REQUIRED_MESSAGE);
+            return;
+        }
         setLoading(true);
         setErrorMessage(null);
         try {
@@ -94,7 +100,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                 prepTime: prepTime !== '' ? Number(prepTime) : undefined,
                 cookTime: cookTime !== '' ? Number(cookTime) : undefined,
                 servings: servings !== '' ? Number(servings) : undefined,
-                mealType: mealType.map(m => m.toLowerCase()),
+                mealType: normalizeMealTypes(mealType),
                 ageGroup: ageGroup.map(a => a.toLowerCase()),
                 ingredients,
                 steps: steps.filter(s => s.trim()),
@@ -213,7 +219,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                                 {/* Meal type + age group */}
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block font-label text-xs uppercase tracking-[0.15em] font-semibold text-primary mb-3">Meal Type</label>
+                                        <label className="block font-label text-xs uppercase tracking-[0.15em] font-semibold text-primary mb-3">Meal Type<span className="text-error" aria-hidden="true"> *</span><span className="sr-only"> (required)</span></label>
                                         <div className="flex flex-wrap gap-2">
                                             {MEAL_TYPE_OPTIONS.map(option => (
                                                 <button key={option} type="button" onClick={() => toggleChip(option, mealType, setMealType)}

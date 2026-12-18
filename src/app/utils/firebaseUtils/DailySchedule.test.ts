@@ -2,7 +2,25 @@ import {describe, expect, it, vi} from "vitest";
 
 vi.mock("@/app/config/firebase", () => ({db: {}, userScheduleCol: (uid: string) => `users/${uid}/dailySchedule`}));
 
-import {mapAllRecipesToSchedule} from "./DailySchedule";
+const firestore = vi.hoisted(() => ({
+    setDoc: vi.fn(async () => {}),
+    doc: vi.fn((_db: unknown, col: string, id: string) => `${col}/${id}`),
+    arrayUnion: vi.fn((...ids: string[]) => ({arrayUnion: ids})),
+}));
+vi.mock("firebase/firestore", () => ({...firestore, collection: vi.fn(), getDocs: vi.fn()}));
+
+import {addRecipeToSlot, mapAllRecipesToSchedule} from "./DailySchedule";
+
+describe("addRecipeToSlot", () => {
+    it("appends the recipe to the slot with arrayUnion and merges", async () => {
+        await addRecipeToSlot("friday", "dinner", "r1", "u1");
+        expect(firestore.setDoc).toHaveBeenCalledWith(
+            "users/u1/dailySchedule/friday",
+            {weekday: "friday", dinner: {arrayUnion: ["r1"]}},
+            {merge: true},
+        );
+    });
+});
 
 describe("mapAllRecipesToSchedule", () => {
     const recipes = [

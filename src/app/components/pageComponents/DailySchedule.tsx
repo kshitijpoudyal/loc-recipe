@@ -388,6 +388,7 @@ export default function DailyScheduleComponent() {
                     isOpen={isRecipeDetailsOpen}
                     recipe={selectedRecipeForDetails}
                     setIsOpenAction={setIsRecipeDetailsOpen}
+                    onAddedToPlan={loadSchedule}
                 />
             )}
 

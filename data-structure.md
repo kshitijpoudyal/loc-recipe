@@ -36,7 +36,7 @@ interface Recipe {
   prepTime?: number;          // minutes
   cookTime?: number;          // minutes
   servings?: number;
-  mealType?: string[];        // "breakfast" | "lunch" | "dinner"
+  mealType?: string[];        // "breakfast" | "lunch" | "dinner"; at least one required by the forms
   ingredients?: Ingredients[];
   steps?: string[];           // ordered
   ageGroup?: string[];        // "adult" | "kids"
@@ -137,6 +137,7 @@ interface DailySchedule {
 |---|---|
 | `fetchAllDailySchedules(uid)` | All weekday docs for the user |
 | `updateSchedule(weekday, mealType, ids, uid)` | Replace one slot; throws on failure |
+| `addRecipeToSlot(weekday, mealType, id, uid)` | Append one recipe to a slot (`arrayUnion`), keeping what's there |
 | `mapAllRecipesToSchedule(recipes, schedules)` | Build the mapped schedule |
 
 ### User (`src/app/utils/firebaseUtils/User.ts`)

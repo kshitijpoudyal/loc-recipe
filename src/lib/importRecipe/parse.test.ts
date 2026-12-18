@@ -88,6 +88,12 @@ describe("JSON-LD import", () => {
         expect(recipe.nutrition.protein).toBe(38);
     });
 
+    it("maps recipe categories like 'Main Course' and comma lists to planner slots", () => {
+        expect(mapJsonLd({name: "x", recipeCategory: "Main Course"}).mealType).toEqual(["lunch", "dinner"]);
+        expect(mapJsonLd({name: "x", recipeCategory: "Brunch, Snack"}).mealType).toEqual(["breakfast"]);
+        expect(mapJsonLd({name: "x", recipeCategory: ["Dessert"]}).mealType).toEqual([]);
+    });
+
     it("returns null when the page has no recipe", () => {
         expect(findRecipeJsonLd('<script type="application/ld+json">{"@type":"Article"}</script>')).toBeNull();
     });

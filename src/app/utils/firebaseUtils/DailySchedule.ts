@@ -1,4 +1,4 @@
-import {collection, doc, getDocs, setDoc} from "firebase/firestore";
+import {arrayUnion, collection, doc, getDocs, setDoc} from "firebase/firestore";
 import {db, userScheduleCol} from "@/app/config/firebase";
 import {DailySchedule, MealType, Recipe} from "@/app/data/DataInterface";
 import {WEEK_DAYS} from "@/app/data/ConstData";
@@ -15,6 +15,23 @@ export const updateSchedule = async (
         weekday: weekdayValue,
         // De-duplicate so a recipe can't appear twice in the same slot.
         [mealType]: Array.from(new Set(recipeIds)),
+    }, {merge: true});
+};
+
+/**
+ * Add one recipe to a day's meal slot, keeping whatever is already planned
+ * there. Adding a recipe that is already in the slot changes nothing.
+ */
+export const addRecipeToSlot = async (
+    weekdayValue: string,
+    mealType: MealType,
+    recipeId: string,
+    userId: string,
+): Promise<void> => {
+    const scheduleDocRef = doc(db, userScheduleCol(userId), weekdayValue);
+    await setDoc(scheduleDocRef, {
+        weekday: weekdayValue,
+        [mealType]: arrayUnion(recipeId),
     }, {merge: true});
 };
 
