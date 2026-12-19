@@ -1,9 +1,12 @@
 "use client";
-import React, {useState, useEffect} from "react";
+import React, {useState} from "react";
 import Link from "next/link";
-import {registerWithEmail, signInWithGoogle, handleGoogleRedirectResult} from "@/app/utils/firebaseUtils/User";
-import {redirectToHome} from "@/app/utils/routerUtils/RouterUtils";
-import {useRouter} from "next/navigation";
+import {registerWithEmail, signInWithGoogle} from "@/app/utils/firebaseUtils/User";
+import {redirectAfterSignIn} from "@/app/utils/routerUtils/RouterUtils";
+import {useRouter, useSearchParams} from "next/navigation";
+import {safeNextPath} from "@/app/utils/auth/redirect";
+import {useAuth} from "@/app/components/baseComponents/AuthProvider";
+import {authErrorMessage, MIN_PASSWORD_LENGTH, validateNewPassword} from "@/app/utils/auth/authErrors";
 
 const FOOD_IMAGE = "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7sWIF0nfANvtJt-8lT3AM9mywADn4Hi9vY9pCdm42b_iLQr6WY_p1nehrLuTnmFsZPgEXzVp_ib4QBtZ33QlHRX-VEkLujb8P4LEaOqQhzdbNs8vqdjqbYWp_CfpvmUMub1uEYjWm9qU24Sn-Npw9KF_d4izA6Snvim3PVBTXcHmH-re8p5ntO-L1TlgQUNd_T94jrNZhRwRxObgkeVJDHN-bsfrjL0sehqJwVIA928C-rMlFwNb_ps74jMLNmlhEjardoBw9htb";
 
@@ -15,38 +18,36 @@ export const RegisterComponent = () => {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    // Keep ?next= when switching between log in and sign up.
+    const next = safeNextPath(useSearchParams().get("next"));
+    const loginHref = next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
 
-    useEffect(() => {
-        handleGoogleRedirectResult()
-            .then((result) => {
-                if (result) redirectToHome(router);
-            })
-            .catch(console.error);
-    }, [router]);
+    // A Google redirect sign-in that failed comes back here; show why until they try again.
+    const {redirectError, clearRedirectError} = useAuth();
+    const shownError = error || redirectError;
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (password !== confirmPassword) {
-            setError("Passwords do not match.");
+        if (loading) return;
+        const name = displayName.trim().replace(/\s+/g, " ");
+        if (!name) {
+            setError("Please enter your name.");
             return;
         }
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters.");
+        const passwordProblem = validateNewPassword(password, confirmPassword);
+        if (passwordProblem) {
+            setError(passwordProblem);
             return;
         }
         setLoading(true);
         setError("");
+        clearRedirectError();
         try {
-            await registerWithEmail(displayName, email, password);
-            redirectToHome(router);
+            await registerWithEmail(name, email.trim(), password);
+            redirectAfterSignIn(router);
         } catch (err: unknown) {
-            const code = (err as {code?: string}).code;
-            if (code === "auth/email-already-in-use") {
-                setError("An account with this email already exists.");
-            } else {
-                setError("Registration failed. Please try again.");
-            }
             console.error(err);
+            setError(authErrorMessage(err, "register") ?? "");
         } finally {
             setLoading(false);
         }
@@ -55,13 +56,15 @@ export const RegisterComponent = () => {
     const handleGoogleRegister = async () => {
         setLoading(true);
         setError("");
+        clearRedirectError();
         try {
             const credential = await signInWithGoogle();
-            if (credential) redirectToHome(router);
-            // on mobile, signInWithRedirect navigates away — no further action needed
+            if (credential) redirectAfterSignIn(router);
+            // null: the page is navigating to Google for a redirect sign-in
         } catch (err: unknown) {
-            setError("Google sign-in failed. Please try again.");
             console.error(err);
+            const message = authErrorMessage(err, "google");
+            if (message) setError(message);
         } finally {
             setLoading(false);
         }
@@ -109,9 +112,9 @@ export const RegisterComponent = () => {
                     <p className="text-on-surface/60 font-body">Create your account and start curating your collection.</p>
                 </div>
 
-                {error && (
-                    <div className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
-                        {error}
+                {shownError && (
+                    <div role="alert" className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
+                        {shownError}
                     </div>
                 )}
 
@@ -147,6 +150,7 @@ export const RegisterComponent = () => {
                             type="text"
                             required
                             autoComplete="name"
+                            maxLength={80}
                             value={displayName}
                             onChange={e => setDisplayName(e.target.value)}
                             placeholder="Your name"
@@ -181,7 +185,7 @@ export const RegisterComponent = () => {
                             autoComplete="new-password"
                             value={password}
                             onChange={e => setPassword(e.target.value)}
-                            placeholder="Min. 6 characters"
+                            placeholder={`Min. ${MIN_PASSWORD_LENGTH} characters, letters and numbers`}
                             className="w-full bg-surface-container-low border-none rounded-lg py-4 px-4 text-on-surface placeholder:text-on-surface/30 focus:ring-2 focus:ring-primary/40 focus:bg-surface-container transition-all outline-none"
                         />
                     </div>
@@ -218,7 +222,7 @@ export const RegisterComponent = () => {
                 <div className="mt-10 text-center">
                     <p className="text-on-surface/60 font-body text-sm">
                         Already have an account?{' '}
-                        <Link href="/login" className="text-primary font-semibold hover:underline ml-1">
+                        <Link href={loginHref} className="text-primary font-semibold hover:underline ml-1">
                             Sign in
                         </Link>
                     </p>
