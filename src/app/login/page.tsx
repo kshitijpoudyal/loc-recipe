@@ -1,8 +1,9 @@
 "use client";
-import React, {useEffect} from 'react';
+import React, {Suspense, useEffect} from 'react';
 import {LoginComponent} from "@/app/components/pageComponents/Login";
-import {redirectToHome} from "@/app/utils/routerUtils/RouterUtils";
+import {redirectAfterSignIn} from "@/app/utils/routerUtils/RouterUtils";
 import {useRouter} from "next/navigation";
+import {LoaderComponent} from "@/app/components/baseComponents/LoaderView";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 
 export default function LoginPage() {
@@ -11,13 +12,20 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (!authLoading && user) {
-            redirectToHome(router);
+            redirectAfterSignIn(router);
         }
     }, [router, user, authLoading]);
 
+    // Don't flash the form at someone who is already signed in.
+    if (authLoading || user) {
+        return <LoaderComponent loading={true}/>;
+    }
+
     return (
         <div className="min-h-screen bg-surface flex items-center justify-center p-0 md:p-8">
-            <LoginComponent/>
+            <Suspense fallback={<LoaderComponent loading={true}/>}>
+                <LoginComponent/>
+            </Suspense>
         </div>
     );
 }

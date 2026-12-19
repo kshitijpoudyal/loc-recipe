@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { sendPasswordReset } from "@/app/utils/firebaseUtils/User";
+import { authErrorCode, authErrorMessage } from "@/app/utils/auth/authErrors";
 
 const FOOD_IMAGE = "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7sWIF0nfANvtJt-8lT3AM9mywADn4Hi9vY9pCdm42b_iLQr6WY_p1nehrLuTnmFsZPgEXzVp_ib4QBtZ33QlHRX-VEkLujb8P4LEaOqQhzdbNs8vqdjqbYWp_CfpvmUMub1uEYjWm9qU24Sn-Npw9KF_d4izA6Snvim3PVBTXcHmH-re8p5ntO-L1TlgQUNd_T94jrNZhRwRxObgkeVJDHN-bsfrjL0sehqJwVIA928C-rMlFwNb_ps74jMLNmlhEjardoBw9htb";
 
@@ -13,21 +14,24 @@ export const ForgotPasswordComponent = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (loading) return;
+        const address = email.trim();
         setLoading(true);
         setError("");
         try {
-            await sendPasswordReset(email);
+            await sendPasswordReset(address);
+            setEmail(address);
             setSent(true);
         } catch (err: unknown) {
-            const code = (err as { code?: string }).code;
-            if (code === "auth/user-not-found") {
-                setError("No account found with that email address.");
-            } else if (code === "auth/invalid-email") {
-                setError("Please enter a valid email address.");
-            } else {
-                setError("Something went wrong. Please try again.");
-            }
             console.error(err);
+            // Don't reveal whether an account exists for this address: show the
+            // same confirmation either way.
+            if (authErrorCode(err) === "auth/user-not-found") {
+                setEmail(address);
+                setSent(true);
+            } else {
+                setError(authErrorMessage(err, "reset") ?? "");
+            }
         } finally {
             setLoading(false);
         }
@@ -83,7 +87,7 @@ export const ForgotPasswordComponent = () => {
                             </div>
 
                             {error && (
-                                <div className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
+                                <div role="alert" className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
                                     {error}
                                 </div>
                             )}
@@ -122,13 +126,17 @@ export const ForgotPasswordComponent = () => {
                                 </svg>
                             </div>
                             <h2 className="font-headline text-3xl text-on-surface mb-3">Check your inbox</h2>
-                            <p className="text-on-surface/60 font-body mb-2">
-                                We sent a password reset link to
+                            <p className="text-on-surface/60 font-body mb-2" role="status">
+                                If an account exists for
                             </p>
-                            <p className="font-label font-semibold text-primary mb-8">{email}</p>
+                            <p className="font-label font-semibold text-primary mb-2 break-all">{email}</p>
+                            <p className="text-on-surface/60 font-body mb-8">
+                                you&apos;ll get an email with a link to choose a new password. The link expires in one hour.
+                            </p>
                             <p className="text-on-surface/50 font-body text-sm">
                                 Didn&apos;t receive it? Check your spam folder or{' '}
                                 <button
+                                    type="button"
                                     onClick={() => { setSent(false); setError(""); }}
                                     className="text-primary font-semibold hover:underline"
                                 >

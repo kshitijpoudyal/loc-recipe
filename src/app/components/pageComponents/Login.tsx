@@ -1,9 +1,12 @@
 "use client";
-import React, {useState, useEffect} from "react";
+import React, {useState} from "react";
 import Link from "next/link";
-import {authenticateUser, signInWithGoogle, handleGoogleRedirectResult} from "@/app/utils/firebaseUtils/User";
-import {redirectToHome} from "@/app/utils/routerUtils/RouterUtils";
-import {useRouter} from "next/navigation";
+import {authenticateUser, signInWithGoogle} from "@/app/utils/firebaseUtils/User";
+import {redirectAfterSignIn} from "@/app/utils/routerUtils/RouterUtils";
+import {useRouter, useSearchParams} from "next/navigation";
+import {safeNextPath} from "@/app/utils/auth/redirect";
+import {useAuth} from "@/app/components/baseComponents/AuthProvider";
+import {authErrorMessage} from "@/app/utils/auth/authErrors";
 
 const FOOD_IMAGE = "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7sWIF0nfANvtJt-8lT3AM9mywADn4Hi9vY9pCdm42b_iLQr6WY_p1nehrLuTnmFsZPgEXzVp_ib4QBtZ33QlHRX-VEkLujb8P4LEaOqQhzdbNs8vqdjqbYWp_CfpvmUMub1uEYjWm9qU24Sn-Npw9KF_d4izA6Snvim3PVBTXcHmH-re8p5ntO-L1TlgQUNd_T94jrNZhRwRxObgkeVJDHN-bsfrjL0sehqJwVIA928C-rMlFwNb_ps74jMLNmlhEjardoBw9htb";
 
@@ -13,32 +16,26 @@ export const LoginComponent = () => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    // Keep ?next= when switching between log in and sign up.
+    const next = safeNextPath(useSearchParams().get("next"));
+    const registerHref = next === "/" ? "/register" : `/register?next=${encodeURIComponent(next)}`;
 
-    useEffect(() => {
-        handleGoogleRedirectResult()
-            .then((result) => {
-                if (result) redirectToHome(router);
-            })
-            .catch(console.error);
-    }, [router]);
+    // A Google redirect sign-in that failed comes back here; show why until they try again.
+    const {redirectError, clearRedirectError} = useAuth();
+    const shownError = error || redirectError;
 
     const handleGoogleLogin = async () => {
         setLoading(true);
         setError("");
+        clearRedirectError();
         try {
             const credential = await signInWithGoogle();
-            if (credential) redirectToHome(router);
-            // on mobile, signInWithRedirect navigates away — no further action needed
+            if (credential) redirectAfterSignIn(router);
+            // null: the page is navigating to Google for a redirect sign-in
         } catch (err: unknown) {
-            const code = (err as { code?: string }).code;
-            if (code === 'auth/unauthorized-domain') {
-                setError("This domain is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.");
-            } else if (code === 'auth/cancelled-popup-request') {
-                // user opened multiple popups — ignore
-            } else {
-                setError(`Google sign-in failed. (${code ?? 'unknown'})`);
-            }
             console.error(err);
+            const message = authErrorMessage(err, "google");
+            if (message) setError(message);
         } finally {
             setLoading(false);
         }
@@ -46,17 +43,16 @@ export const LoginComponent = () => {
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (loading) return;
         setLoading(true);
         setError("");
+        clearRedirectError();
         try {
-            await authenticateUser(email, password).then((userCredential) => {
-                if (userCredential.user) {
-                    redirectToHome(router);
-                }
-            }).catch((err) => {
-                setError("Invalid email or password. Please try again.");
-                console.error(err.code, err.message);
-            });
+            const userCredential = await authenticateUser(email.trim(), password);
+            if (userCredential.user) redirectAfterSignIn(router);
+        } catch (err: unknown) {
+            console.error(err);
+            setError(authErrorMessage(err, "login") ?? "");
         } finally {
             setLoading(false);
         }
@@ -110,9 +106,9 @@ export const LoginComponent = () => {
                     <p className="text-on-surface/60 font-body">Sign in to rediscover your curated collection.</p>
                 </div>
 
-                {error && (
-                    <div className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
-                        {error}
+                {shownError && (
+                    <div role="alert" className="mb-6 px-4 py-3 rounded-lg bg-error-container text-on-error-container text-sm font-label">
+                        {shownError}
                     </div>
                 )}
 
@@ -187,7 +183,7 @@ export const LoginComponent = () => {
                 <div className="mt-12 text-center">
                     <p className="text-on-surface/60 font-body text-sm">
                         Don&apos;t have an account?{' '}
-                        <Link href="/register" className="text-primary font-semibold hover:underline ml-1">Begin your culinary journey</Link>
+                        <Link href={registerHref} className="text-primary font-semibold hover:underline ml-1">Begin your culinary journey</Link>
                     </p>
                 </div>
 

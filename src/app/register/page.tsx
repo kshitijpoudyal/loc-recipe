@@ -1,9 +1,10 @@
 "use client";
-import React, {useEffect} from "react";
+import React, {Suspense, useEffect} from "react";
 import {RegisterComponent} from "@/app/components/pageComponents/Register";
+import {LoaderComponent} from "@/app/components/baseComponents/LoaderView";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {useRouter} from "next/navigation";
-import {redirectToHome} from "@/app/utils/routerUtils/RouterUtils";
+import {redirectAfterSignIn} from "@/app/utils/routerUtils/RouterUtils";
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -11,13 +12,20 @@ export default function RegisterPage() {
 
     useEffect(() => {
         if (!authLoading && user) {
-            redirectToHome(router);
+            redirectAfterSignIn(router);
         }
     }, [router, user, authLoading]);
 
+    // Don't flash the form at someone who is already signed in.
+    if (authLoading || user) {
+        return <LoaderComponent loading={true}/>;
+    }
+
     return (
         <div className="min-h-screen bg-surface flex items-center justify-center p-0 md:p-8">
-            <RegisterComponent/>
+            <Suspense fallback={<LoaderComponent loading={true}/>}>
+                <RegisterComponent/>
+            </Suspense>
         </div>
     );
 }

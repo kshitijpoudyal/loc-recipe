@@ -63,9 +63,13 @@ export default function NavigationMenu() {
     const isAuthPage = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
 
     const handleLogout = async () => {
-        await signOut(auth);
         setAccountSheetOpen(false);
-        router.push("/login");
+        try {
+            await signOut(auth);
+        } catch (err) {
+            console.error("Error signing out:", err);
+        }
+        router.replace("/login");
     };
 
     const handleInstall = async () => {
