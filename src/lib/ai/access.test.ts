@@ -1,28 +1,26 @@
 import {describe, expect, it} from "vitest";
-import {aiAccess, createRateLimiter, parseAllowlist} from "./access";
+import {aiAccess, createRateLimiter} from "./access";
+import {AiSettings} from "./settings";
 
-const env = {ANTHROPIC_API_KEY: "key", AI_ALLOWED_EMAILS: "Cook@example.com, two@example.com"};
+const settings: AiSettings = {enabled: true, model: "claude-haiku-5-5", allowed: ["cook@example.com", "two@example.com"]};
 
 describe("aiAccess", () => {
     it("lets a listed, confirmed address in, whatever its case", () => {
-        expect(aiAccess({email: "cook@Example.com", emailVerified: true}, env)).toBe("ready");
+        expect(aiAccess({email: "cook@Example.com", emailVerified: true}, settings, "key")).toBe("ready");
     });
     it("asks a listed person to confirm their address first", () => {
-        expect(aiAccess({email: "cook@example.com", emailVerified: false}, env)).toBe("verify");
-        expect(aiAccess({email: "cook@example.com"}, env)).toBe("verify");
+        expect(aiAccess({email: "cook@example.com", emailVerified: false}, settings, "key")).toBe("verify");
+        expect(aiAccess({email: "cook@example.com"}, settings, "key")).toBe("verify");
     });
     it("is off for everyone else", () => {
-        expect(aiAccess({email: "stranger@example.com", emailVerified: true}, env)).toBe("off");
-        expect(aiAccess({emailVerified: true}, env)).toBe("off");
+        expect(aiAccess({email: "stranger@example.com", emailVerified: true}, settings, "key")).toBe("off");
+        expect(aiAccess({emailVerified: true}, settings, "key")).toBe("off");
     });
-    it("is off for everyone when the key or the list is missing", () => {
+    it("is off for everyone when there is no key, no list, or it is switched off", () => {
         const me = {email: "cook@example.com", emailVerified: true};
-        expect(aiAccess(me, {...env, ANTHROPIC_API_KEY: undefined})).toBe("off");
-        expect(aiAccess(me, {...env, AI_ALLOWED_EMAILS: undefined})).toBe("off");
-        expect(aiAccess(me, {...env, AI_ALLOWED_EMAILS: " , "})).toBe("off");
-    });
-    it("reads lists split by commas, spaces or lines", () => {
-        expect([...parseAllowlist("a@x.com, B@x.com\nc@x.com;")]).toEqual(["a@x.com", "b@x.com", "c@x.com"]);
+        expect(aiAccess(me, settings, "")).toBe("off");
+        expect(aiAccess(me, {...settings, allowed: []}, "key")).toBe("off");
+        expect(aiAccess(me, {...settings, enabled: false}, "key")).toBe("off");
     });
 });
 

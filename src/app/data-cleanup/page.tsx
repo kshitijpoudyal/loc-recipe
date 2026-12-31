@@ -8,7 +8,7 @@ import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
 import {Alert} from "@/app/components/Alerts";
 import {globalUserId} from "@/app/config/firebase";
-import {isAdminUser} from "@/app/config/roles";
+import {isAdminRole} from "@/app/config/roles";
 import {Recipe} from "@/app/data/DataInterface";
 import {LIBRARY_RECIPES} from "@/app/data/libraryRecipes";
 import {fetchAuthorCopies, fetchFromUser} from "@/app/utils/firebaseUtils/Recipe";
@@ -82,15 +82,16 @@ function PlanCard({plan, checked, onToggle}: {plan: CleanupPlan; checked: boolea
     );
 }
 
-async function loadPlans(uid: string): Promise<CleanupPlan[]> {
+async function loadPlans(uid: string, admin: boolean): Promise<CleanupPlan[]> {
     const library = await fetchFromUser(globalUserId);
     const own = uid === globalUserId ? [] : await fetchFromUser(uid);
-    const authorCopies = isAdminUser(uid) ? await fetchAuthorCopies(library) : [];
-    return planCleanup(library, own, LIBRARY_RECIPES, uid, authorCopies);
+    const authorCopies = admin ? await fetchAuthorCopies(library) : [];
+    return planCleanup(library, own, LIBRARY_RECIPES, uid, admin, authorCopies);
 }
 
 export default function DataCleanupPage() {
-    const {user} = useAuth();
+    const {user, role} = useAuth();
+    const admin = isAdminRole(role);
     const {invalidate} = useRecipes();
     const [plans, setPlans] = useState<CleanupPlan[] | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -111,9 +112,9 @@ export default function DataCleanupPage() {
     useEffect(() => {
         if (!user) return;
         let cancelled = false;
-        loadPlans(user.uid).then(next => { if (!cancelled) showPlans(next); }, loadFailed);
+        loadPlans(user.uid, admin).then(next => { if (!cancelled) showPlans(next); }, loadFailed);
         return () => { cancelled = true; };
-    }, [user, showPlans, loadFailed]);
+    }, [user, admin, showPlans, loadFailed]);
 
     const chosen = useMemo(
         () => (plans ?? []).filter(p => !p.blockedReason && selected.has(p.recipeId)),
@@ -142,7 +143,7 @@ export default function DataCleanupPage() {
             const count = await applyCleanup(chosen);
             setStatus({type: "success", message: `Updated ${count} recipe${count === 1 ? "" : "s"}.`});
             invalidate();
-            showPlans(await loadPlans(user.uid));
+            showPlans(await loadPlans(user.uid, admin));
         } catch (e) {
             console.error("Error applying cleanup:", e);
             setStatus({type: "error", message: "Nothing was changed: the update failed. Check you're signed in to the right account and try again."});

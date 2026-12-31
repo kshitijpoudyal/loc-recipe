@@ -1,8 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import {AiRequest, toChat, toDinners, toDishes, toIngredients, toRemix} from './parse';
+import {AI_MODELS, AiModelId} from './models';
 import {buildCall} from './prompts';
-
-export const AI_MODEL = 'claude-opus-5-6';
 
 /** A failure with a message that is safe to show the person. */
 export class AiError extends Error {
@@ -27,20 +26,21 @@ const readAnswer = (req: AiRequest, answer: unknown) => {
 const createClient = () => new Anthropic({timeout: 55_000, maxRetries: 0});
 
 /** Ask Claude for one task and return its checked answer. */
-export async function runAi(req: AiRequest, client = createClient()) {
+export async function runAi(req: AiRequest, model: AiModelId, client = createClient()) {
     const call = buildCall(req);
     let message: Anthropic.Beta.BetaMessage;
     try {
         message = await client.beta.messages.create({
-            model: AI_MODEL,
+            model,
             max_tokens: call.maxTokens,
             system: call.system,
             messages: call.messages,
             // Recipes are routine work: low effort keeps them quick and cheap.
             output_config: {effort: 'low', format: {type: 'json_schema', schema: call.schema}},
             // If a safety check wrongly declines a request, another model answers instead.
-            betas: ['server-side-fallback-2026-07-01'],
-            fallbacks: 'default',
+            ...(AI_MODELS.find(m => m.id === model)?.fallback
+                ? {betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const}
+                : {}),
         });
     } catch (e) {
         if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {

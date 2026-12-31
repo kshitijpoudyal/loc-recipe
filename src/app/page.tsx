@@ -127,7 +127,7 @@ function TileSkeleton() {
 
 export default function HomePage() {
     const { recipes, loading, invalidate } = useRecipes();
-    const { user } = useAuth();
+    const { user, role } = useAuth();
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     // The list follows a beat behind the controls, which keeps them instant and lets the list animate
@@ -177,7 +177,7 @@ export default function HomePage() {
     const changeFilter = (value: string | null) => { setIntro(false); setActiveFilter(value); };
     const changeSearch = (value: string) => { setIntro(false); setSearchQuery(value); };
 
-    const canManage = (recipe: Recipe) => canManageRecipe(user?.uid, recipe);
+    const canManage = (recipe: Recipe) => canManageRecipe(user?.uid, role, recipe);
 
     const filterOptions = [
         { value: null, label: 'All', icon: 'grid_view' },

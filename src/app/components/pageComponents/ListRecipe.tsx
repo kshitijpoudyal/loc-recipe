@@ -19,7 +19,7 @@ export default function ListRecipeComponent() {
     const [editOpen, setEditOpen] = useState(false);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
-    const {user} = useAuth();
+    const {user, role} = useAuth();
 
     const handleDelete = () => {
         setConfirmDeleteOpen(true);
@@ -42,7 +42,7 @@ export default function ListRecipeComponent() {
         return (<LoaderComponent loading={loading}/>);
     }
 
-    const isOwner = canManageRecipe(user?.uid, selectedRecipe);
+    const isOwner = canManageRecipe(user?.uid, role, selectedRecipe);
 
     return (
         <div>

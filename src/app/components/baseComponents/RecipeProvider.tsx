@@ -3,6 +3,7 @@
 import React, {createContext, startTransition, useCallback, useContext, useEffect, useRef, useState} from "react";
 import {Recipe} from "@/app/data/DataInterface";
 import {fetchAllRecipes} from "@/app/utils/firebaseUtils/Recipe";
+import {isAdminRole} from "@/app/config/roles";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 
 interface RecipeContextType {
@@ -18,7 +19,8 @@ const RecipeContext = createContext<RecipeContextType>({
 });
 
 export const RecipeProvider: React.FC<{children: React.ReactNode}> = ({children}) => {
-    const {user, authLoading} = useAuth();
+    const {user, role, authLoading} = useAuth();
+    const isAdmin = isAdminRole(role);
     const [recipes, setRecipes] = useState<Recipe[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -29,7 +31,7 @@ export const RecipeProvider: React.FC<{children: React.ReactNode}> = ({children}
         // Skeletons only for a new person's first load; after an edit or delete the list updates in place
         if (loadedFor.current !== owner) setLoading(true);
         try {
-            const next = await fetchAllRecipes(user?.uid ?? undefined);
+            const next = await fetchAllRecipes(user?.uid, isAdmin);
             loadedFor.current = owner;
             // A transition, so the list animates to its new arrangement
             startTransition(() => setRecipes(next));
@@ -39,7 +41,7 @@ export const RecipeProvider: React.FC<{children: React.ReactNode}> = ({children}
         } finally {
             startTransition(() => setLoading(false));
         }
-    }, [user?.uid]);
+    }, [user?.uid, isAdmin]);
 
     useEffect(() => {
         if (!authLoading) {

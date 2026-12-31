@@ -1,6 +1,5 @@
 import {addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch} from "firebase/firestore";
 import {db, globalUserId, storage, userRecipeCol} from "@/app/config/firebase";
-import {isAdminUser} from "@/app/config/roles";
 import {getDownloadURL, ref, uploadBytes} from "firebase/storage";
 import {Recipe} from "@/app/data/DataInterface";
 
@@ -22,7 +21,7 @@ export const fetchAuthorCopies = async (library: Recipe[]): Promise<Recipe[]> =>
 const hideGlobalAuthor = (r: Recipe): Recipe =>
     r.createdBy === globalUserId ? {...r, createdByName: undefined} : r;
 
-export const fetchAllRecipes = async (userId?: string): Promise<Recipe[]> => {
+export const fetchAllRecipes = async (userId?: string, isAdmin = false): Promise<Recipe[]> => {
     const globalRecipes = await fetchFromUser(globalUserId);
     if (!userId || userId === globalUserId) return globalRecipes.map(hideGlobalAuthor);
     const userRecipes = await fetchFromUser(userId);
@@ -30,7 +29,7 @@ export const fetchAllRecipes = async (userId?: string): Promise<Recipe[]> => {
     const map = new Map(globalRecipes.map(r => [r.recipeId!, r]));
     for (const r of userRecipes) {
         // An admin manages the library itself, so an old private copy mustn't hide the real one
-        if (isAdminUser(userId) && map.has(r.recipeId!)) continue;
+        if (isAdmin && map.has(r.recipeId!)) continue;
         map.set(r.recipeId!, r);
     }
     return Array.from(map.values()).map(hideGlobalAuthor);
