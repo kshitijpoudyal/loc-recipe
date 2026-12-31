@@ -117,12 +117,12 @@ Nothing is saved until the person saves it. AI recipes are private, keep a "Writ
 
 Enforced by `firestore.rules` and `storage.rules`.
 
-Every account has one role, listed by user ID in `firestore.rules` (which enforces it) and `src/app/config/roles.ts`:
+Every account has one role, set by the superadmin on `/admin` and stored in `roles/{uid}`. `firestore.rules` enforces it. The superadmin is fixed in the rules and `src/app/config/roles.ts`, as are the first two admins until their role is set on the page:
 
 | Role | Who | Can do |
 |---|---|---|
-| Superadmin | `admin@recipe.kshitijstudio.com` | Everything an admin can. Planned: see the user list and change people's roles |
-| Admin | Kshitij and Lochana, with their Google accounts | Edit and delete every recipe, but not change who wrote one, or see other people's profiles or meal plans |
+| Superadmin | `admin@recipe.kshitijstudio.com` | Everything an admin can, plus the `/admin` page: see every account, change roles, control AI |
+| Admin | Kshitij and Lochana, with their Google accounts, and anyone made an admin | Edit and delete every recipe, but not change who wrote one, or see other people's profiles or meal plans |
 | User | Everyone else, including the library account | Manage their own recipes |
 
 In the table below, "an admin" includes the superadmin.
@@ -132,7 +132,10 @@ In the table below, "an admin" includes the superadmin.
 | `users/{uid}` profile | Owner | Owner |
 | `users/{uid}/recipe` | Owner, or an admin | Owner (`createdBy` must equal owner), or an admin |
 | `users/{uid}/dailySchedule` | Owner | Owner |
-| AI (`/api/ai`) | Emails in `AI_ALLOWED_EMAILS`, once confirmed | — |
+| AI (`/api/ai`) | Emails allowed on `/admin`, once confirmed, while AI is on | — |
+| `roles/{uid}` | That person | Server only, for the superadmin |
+| `settings/ai`, `activity/{uid}` | Server only | Server only |
+| `/admin` page | Superadmin | Superadmin |
 | Shared library recipes | Anyone | The recipe's author (`createdBy`), or an admin |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
 | Reels | Only in the browser that made them, listed for the user who made them | Same |

@@ -5,7 +5,6 @@ vi.mock("@/app/config/firebase", () => ({
     globalUserId: "LIB",
     userRecipeCol: (uid: string) => `users/${uid}/recipe`,
 }));
-vi.mock("@/app/config/roles", () => ({isAdminUser: (uid: string) => uid === "ADMIN"}));
 vi.mock("firebase/firestore", () => ({doc: vi.fn(), writeBatch: vi.fn()}));
 
 import {diffRecipe, planCleanup} from "./recipeCleanup";
@@ -44,42 +43,42 @@ describe("planCleanup", () => {
         ({...fix, servings: 9, createdBy, ...extra});
 
     it("lets the library account fix library-owned recipes", () => {
-        const [plan] = planCleanup([stale("LIB", {createdByName: "Lochu's Recipe"})], [], [fix], "LIB");
+        const [plan] = planCleanup([stale("LIB", {createdByName: "Lochu's Recipe"})], [], [fix], "LIB", false);
         expect(plan.blockedReason).toBeNull();
         expect(plan.targets).toEqual(["LIB"]);
     });
 
     it("lets an admin fix library-owned recipes, and their own old copy with them", () => {
-        const [plan] = planCleanup([stale("LIB", {createdByName: "Lochu's Recipe"})], [stale("ADMIN")], [fix], "ADMIN");
+        const [plan] = planCleanup([stale("LIB", {createdByName: "Lochu's Recipe"})], [stale("ADMIN")], [fix], "ADMIN", true);
         expect(plan.blockedReason).toBeNull();
         expect(plan.current.createdBy).toBe("LIB");
         expect([...plan.targets].sort()).toEqual(["ADMIN", "LIB"]);
     });
 
     it("lets an admin fix an author's original and its published copy", () => {
-        const [plan] = planCleanup([stale("author")], [], [fix], "ADMIN", [stale("author")]);
+        const [plan] = planCleanup([stale("author")], [], [fix], "ADMIN", true, [stale("author")]);
         expect([...plan.targets].sort()).toEqual(["LIB", "author"]);
     });
 
     it("doesn't write someone else's library recipe because the user has a copy of it", () => {
-        const [plan] = planCleanup([stale("LIB")], [stale("someone")], [fix], "someone");
+        const [plan] = planCleanup([stale("LIB")], [stale("someone")], [fix], "someone", false);
         expect(plan.targets).toEqual(["someone"]);
     });
 
     it("blocks a recipe for someone who is neither its author nor an admin", () => {
-        const [plan] = planCleanup([stale("author", {createdByName: "Ana"})], [], [fix], "someone");
+        const [plan] = planCleanup([stale("author", {createdByName: "Ana"})], [], [fix], "someone", false);
         expect(plan.targets).toEqual([]);
         expect(plan.blockedReason).toContain("Ana");
     });
 
     it("updates the author's own copy and the published library copy", () => {
-        const [plan] = planCleanup([stale("author")], [stale("author", {isPublic: true})], [fix], "author");
+        const [plan] = planCleanup([stale("author")], [stale("author", {isPublic: true})], [fix], "author", false);
         expect(plan.targets).toEqual(["author", "LIB"]);
     });
 
     it("skips recipes that are already clean or missing", () => {
-        expect(planCleanup([{...fix, createdBy: "u1"}], [], [fix], "u1")).toEqual([]);
-        expect(planCleanup([], [], [fix], "u1")).toEqual([]);
+        expect(planCleanup([{...fix, createdBy: "u1"}], [], [fix], "u1", false)).toEqual([]);
+        expect(planCleanup([], [], [fix], "u1", false)).toEqual([]);
     });
 });
 

@@ -20,7 +20,7 @@ const GROUPS: {verdicts: NutritionReport["verdict"][]; title: string}[] = [
 ];
 
 export default function NutritionCheckPage() {
-    const {user} = useAuth();
+    const {user, role} = useAuth();
     const {recipes, loading, invalidate} = useRecipes();
     const {index, failed} = useFoodIndex(true);
     const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function NutritionCheckPage() {
                                                 <NutritionCheck
                                                     className="mt-2"
                                                     recipe={recipe}
-                                                    onApply={canManageRecipe(user?.uid, recipe) ? n => apply(recipe, n) : undefined}
+                                                    onApply={canManageRecipe(user?.uid, role, recipe) ? n => apply(recipe, n) : undefined}
                                                 />
                                             </li>
                                         ))}

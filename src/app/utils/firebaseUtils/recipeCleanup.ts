@@ -1,6 +1,5 @@
 import {doc, DocumentData, writeBatch} from "firebase/firestore";
 import {db, globalUserId, userRecipeCol} from "@/app/config/firebase";
-import {isAdminUser} from "@/app/config/roles";
 import {Recipe} from "@/app/data/DataInterface";
 import {LIBRARY_RECIPE_NAME} from "@/app/data/libraryRecipes";
 
@@ -53,10 +52,9 @@ export function diffRecipe(current: Recipe, fix: Recipe): DocumentData {
  * user's raw recipe collection (empty for the library account itself).
  * For an admin, `authorCopies` are the originals of recipes others published.
  */
-export function planCleanup(library: Recipe[], own: Recipe[], fixes: Recipe[], uid: string, authorCopies: Recipe[] = []): CleanupPlan[] {
+export function planCleanup(library: Recipe[], own: Recipe[], fixes: Recipe[], uid: string, admin: boolean, authorCopies: Recipe[] = []): CleanupPlan[] {
     const byId = (recipes: Recipe[]) => new Map(recipes.map(r => [r.recipeId!, r]));
     const libraryById = byId(library), ownById = byId(own), authorById = byId(authorCopies);
-    const admin = isAdminUser(uid);
     const plans: CleanupPlan[] = [];
 
     for (const fix of fixes) {

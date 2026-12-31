@@ -189,6 +189,25 @@ device from the person's recipes and plan each time.
 AI recipes are ordinary private recipes once saved. Fridge photos are shrunk on
 the device, sent to Claude and not stored by the app.
 
+### Settings
+
+`settings/ai` holds what the superadmin sets on `/admin`; only the server reads or writes it.
+
+```typescript
+interface AiSettings {
+  enabled: boolean;   // off stops AI for everyone and keeps the list
+  model: string;      // an id from src/lib/ai/models.ts
+  allowed: string[];  // lower-case emails
+}
+```
+
+Until it exists, AI is on with the default model for the emails in `AI_ALLOWED_EMAILS`. If it can't be read, AI is off.
+
+### Roles and activity
+
+- `roles/{uid}`: `{role: "admin" | "user"}`. Written by the server for the superadmin; each person can read their own.
+- `activity/{uid}`: `{days: string[]}`, the dates (`YYYY-MM-DD`, in the person's time zone) they used the app, for the last 90 days. Server only. `/admin` counts the last 30.
+
 ## 8. Reels
 
 Reels aren't in Firebase. `src/lib/reels/reelStore.ts` keeps them in IndexedDB (`lochus-kitchen-reels`, store `reels`, index `uid`):

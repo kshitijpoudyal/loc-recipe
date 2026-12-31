@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {AiRequest} from "./parse";
-import {AI_MODEL, AiError, runAi} from "./run";
+import {AI_MODELS} from "./models";
+import {AiError, runAi} from "./run";
 
 const chat: AiRequest = {task: "chat", input: {messages: [{role: "user", text: "Soup"}], avoid: ["Mushrooms"]}};
 const reply = (stop_reason: string, text = '{"reply":"Here.","recipe":null}') =>
@@ -10,7 +11,7 @@ const reply = (stop_reason: string, text = '{"reply":"Here.","recipe":null}') =>
 const clientWith = (create: ReturnType<typeof vi.fn>) => ({beta: {messages: {create}}}) as unknown as Anthropic;
 const failure = async (create: ReturnType<typeof vi.fn>) => {
     try {
-        await runAi(chat, clientWith(create));
+        await runAi(chat, "claude-opus-5-6", clientWith(create));
     } catch (e) {
         return e as AiError;
     }
@@ -23,11 +24,19 @@ describe("runAi", () => {
 
     it("sends the never-suggest list and returns the checked answer", async () => {
         const create = vi.fn().mockResolvedValue(reply("end_turn"));
-        expect(await runAi(chat, clientWith(create))).toEqual({reply: "Here.", recipe: null});
+        expect(await runAi(chat, "claude-opus-5-6", clientWith(create))).toEqual({reply: "Here.", recipe: null});
         const sent = create.mock.calls[0][0];
-        expect(sent.model).toBe(AI_MODEL);
+        expect(sent.model).toBe("claude-opus-5-6");
         expect(sent.system).toContain("Mushrooms");
         expect(sent.output_config.format.type).toBe("json_schema");
+    });
+    it("asks for a fallback only from models that have one", async () => {
+        for (const {id} of AI_MODELS) {
+            const create = vi.fn().mockResolvedValue(reply("end_turn"));
+            await runAi(chat, id, clientWith(create));
+            expect(create.mock.calls[0][0]).toMatchObject({model: id});
+            expect("fallbacks" in create.mock.calls[0][0]).toBe(id !== "claude-haiku-5-5");
+        }
     });
     it("explains a declined request and never reads its content", async () => {
         const e = await failure(vi.fn().mockResolvedValue(reply("refusal")));

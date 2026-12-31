@@ -7,6 +7,8 @@ rules_version = '2';
 //   users/{uid}                     profile (displayName, email)
 //   users/{uid}/recipe/{id}         a user's own recipes
 //   users/{uid}/dailySchedule/{day} a user's weekly plan
+//   roles/{uid}                     admin or user, set on /admin
+//   settings/ai, activity/{uid}     AI settings and days active; server only
 //   users/{GLOBAL}/recipe/{id}      shared library: copies of recipes users
 //                                   have made public (createdBy = author uid)
 service cloud.firestore {
@@ -15,17 +17,30 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isUser(uid) { return signedIn() && request.auth.uid == uid; }
     function globalUid() { return 'fYuhY5ZiduetO4dt73VU1RElYiV2'; }
-    // Roles, by account ID. Keep in step with src/app/config/roles.ts.
+    // Roles. Keep in step with src/app/config/roles.ts.
     // admin@recipe.kshitijstudio.com. By ID, not email: the address isn't verified.
     function isSuperadmin() { return isUser('QNHVaWvVBSYQ6wRe0BeQZOIypE92'); }
-    // A superadmin can do everything an admin can.
-    function isAdmin() {
-      return isSuperadmin() || (signedIn() && request.auth.uid in [
+    // Admins until the superadmin sets their role; then roles/{uid} decides.
+    function isFirstAdmin() {
+      return request.auth.uid in [
         'lE79xLcMwshBDsDWaNYm8qggMeY2', // Kshitij
         'bs9f5jWDdyNOc79nAYZReIAnSRg1'  // Lochana
-      ]);
+      ];
+    }
+    function rolePath() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
+    // A superadmin can do everything an admin can.
+    function isAdmin() {
+      return isSuperadmin()
+        || (signedIn() && (exists(rolePath()) ? get(rolePath()).data.role == 'admin' : isFirstAdmin()));
     }
     function keepsAuthor() { return request.resource.data.createdBy == resource.data.createdBy; }
+
+    // Written only by the server, for the superadmin's /admin page. People may
+    // see their own role. `settings` and `activity` have no rule here, so no
+    // app can read or write them directly.
+    match /roles/{uid} {
+      allow get: if isUser(uid);
+    }
 
     match /users/{uid} {
       allow read, write: if isUser(uid);

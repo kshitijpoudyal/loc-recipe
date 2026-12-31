@@ -1,23 +1,20 @@
+import {AiSettings} from './settings';
 import {AiAccess} from './types';
 
-/** "A@x.com, b@y.com" -> a set of lower-case addresses. */
-export function parseAllowlist(value: string | undefined): Set<string> {
-    return new Set((value ?? '').split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean));
-}
-
 /**
- * Anyone can register for the app, but every AI request costs its owner money,
- * so AI is only for the addresses listed in AI_ALLOWED_EMAILS. An address counts
+ * Anyone can register for the app, but every AI request costs its owner money, so
+ * AI is only for the addresses the superadmin allows on /admin. An address counts
  * once it is confirmed; otherwise someone could register with a listed person's
- * email. With no key or no list, AI is off for everyone.
+ * email. With no key, or AI switched off, it is off for everyone.
  */
 export function aiAccess(
     account: {email?: string; emailVerified?: boolean},
-    env: {ANTHROPIC_API_KEY?: string; AI_ALLOWED_EMAILS?: string},
+    settings: AiSettings,
+    key = process.env.ANTHROPIC_API_KEY,
 ): AiAccess {
-    if (!env.ANTHROPIC_API_KEY) return 'off';
+    if (!key || !settings.enabled) return 'off';
     const email = account.email?.trim().toLowerCase();
-    if (!email || !parseAllowlist(env.AI_ALLOWED_EMAILS).has(email)) return 'off';
+    if (!email || !settings.allowed.includes(email)) return 'off';
     return account.emailVerified ? 'ready' : 'verify';
 }
 

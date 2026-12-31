@@ -4,6 +4,7 @@ import {Noto_Serif, Work_Sans} from "next/font/google";
 import "./globals.css";
 import React from "react";
 import NavigationMenu from "@/app/components/navComponents/NavigationMenu";
+import ActivityPing from "@/app/components/ActivityPing";
 import {AuthProvider} from "@/app/components/baseComponents/AuthProvider";
 import {RecipeProvider} from "@/app/components/baseComponents/RecipeProvider";
 import {PWAInstallProvider} from "@/app/components/baseComponents/PWAInstallProvider";
@@ -56,6 +57,7 @@ export default function RootLayout({
         >
         <PWAInstallProvider>
         <AuthProvider shouldRedirectToLogin={false}>
+            <ActivityPing/>
             <RecipeProvider>
                 <NavigationMenu/>
                 <main>{children}</main>

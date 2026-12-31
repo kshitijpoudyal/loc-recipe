@@ -2,7 +2,9 @@
 
 import React, {createContext, useCallback, useContext, useEffect, useState} from "react";
 import {onAuthStateChanged, User} from "firebase/auth";
-import {auth} from "@/app/config/firebase";
+import {doc, onSnapshot} from "firebase/firestore";
+import {auth, db} from "@/app/config/firebase";
+import {roleOf, UserRole} from "@/app/config/roles";
 import {redirectToLogin} from "@/app/utils/routerUtils/RouterUtils";
 import {handleGoogleRedirectResult} from "@/app/utils/firebaseUtils/User";
 import {authErrorMessage} from "@/app/utils/auth/authErrors";
@@ -15,6 +17,8 @@ interface AuthProviderProps {
 
 interface AuthContextType {
     user: User | null;
+    /** What this person may do. The database rules enforce it; this decides what to show. */
+    role: UserRole;
     authLoading: boolean;
     /** Message from a failed Google redirect sign-in, shown on the login/register pages. */
     redirectError: string | null;
@@ -23,6 +27,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
     user: null,
+    role: "user",
     authLoading: true,
     redirectError: null,
     clearRedirectError: () => {},
@@ -55,8 +60,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({children, shouldRedir
         return () => unsubscribe();
     }, [router, shouldRedirectToLogin]);
 
+    // Follow the person's stored role, so a change on /admin shows up without a reload
+    const uid = user?.uid;
+    const [stored, setStored] = useState<{uid: string; role: unknown} | null>(null);
+    useEffect(() => {
+        if (!uid) return;
+        return onSnapshot(
+            doc(db, "roles", uid),
+            snap => setStored({uid, role: snap.data()?.role}),
+            err => console.error("Couldn't read this account's role:", err),
+        );
+    }, [uid]);
+    const role = roleOf(uid, stored?.uid === uid ? stored?.role : undefined);
+
     return (
-        <AuthContext.Provider value={{user, authLoading, redirectError, clearRedirectError}}>
+        <AuthContext.Provider value={{user, role, authLoading, redirectError, clearRedirectError}}>
             {children}
         </AuthContext.Provider>
     );

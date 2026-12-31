@@ -2,6 +2,9 @@
   "name": "loc-recipe",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
@@ -15,6 +18,7 @@
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "firebase": "^12.19.0",
+    "firebase-admin": "^14.7.0",
     "mediabunny": "^1.66.8",
     "next": "^16.5.3",
     "react": "^19.3.0",
