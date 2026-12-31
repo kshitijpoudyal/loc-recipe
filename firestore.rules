@@ -15,9 +15,16 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isUser(uid) { return signedIn() && request.auth.uid == uid; }
     function globalUid() { return 'fYuhY5ZiduetO4dt73VU1RElYiV2'; }
+    // Roles, by account ID. Keep in step with src/app/config/roles.ts.
     // admin@recipe.kshitijstudio.com. By ID, not email: the address isn't verified.
-    // Keep in step with adminUserIds in src/app/config/firebase.ts.
-    function isAdmin() { return isUser(globalUid()) || isUser('QNHVaWvVBSYQ6wRe0BeQZOIypE92'); }
+    function isSuperadmin() { return isUser('QNHVaWvVBSYQ6wRe0BeQZOIypE92'); }
+    // A superadmin can do everything an admin can.
+    function isAdmin() {
+      return isSuperadmin() || (signedIn() && request.auth.uid in [
+        'lE79xLcMwshBDsDWaNYm8qggMeY2', // Kshitij
+        'bs9f5jWDdyNOc79nAYZReIAnSRg1'  // Lochana
+      ]);
+    }
     function keepsAuthor() { return request.resource.data.createdBy == resource.data.createdBy; }
 
     match /users/{uid} {

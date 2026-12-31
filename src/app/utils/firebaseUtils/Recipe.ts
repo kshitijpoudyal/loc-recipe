@@ -1,5 +1,6 @@
 import {addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch} from "firebase/firestore";
-import {db, globalUserId, isAdminUser, storage, userRecipeCol} from "@/app/config/firebase";
+import {db, globalUserId, storage, userRecipeCol} from "@/app/config/firebase";
+import {isAdminUser} from "@/app/config/roles";
 import {getDownloadURL, ref, uploadBytes} from "firebase/storage";
 import {Recipe} from "@/app/data/DataInterface";
 
