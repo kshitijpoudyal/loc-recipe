@@ -3,9 +3,9 @@ import {describe, expect, it, vi} from "vitest";
 vi.mock("@/app/config/firebase", () => ({
     db: {},
     globalUserId: "LIB",
-    isAdminUser: (uid: string) => uid === "LIB" || uid === "ADMIN",
     userRecipeCol: (uid: string) => `users/${uid}/recipe`,
 }));
+vi.mock("@/app/config/roles", () => ({isAdminUser: (uid: string) => uid === "ADMIN"}));
 vi.mock("firebase/firestore", () => ({doc: vi.fn(), writeBatch: vi.fn()}));
 
 import {diffRecipe, planCleanup} from "./recipeCleanup";

@@ -103,7 +103,15 @@ Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari
 
 Enforced by `firestore.rules` and `storage.rules`.
 
-Admins are the library account and `admin@recipe.kshitijstudio.com`, listed by user ID in `firestore.rules` and `src/app/config/firebase.ts`. They can manage every recipe but not other people's profiles or meal plans, and can't change who wrote a recipe.
+Every account has one role, listed by user ID in `firestore.rules` (which enforces it) and `src/app/config/roles.ts`:
+
+| Role | Who | Can do |
+|---|---|---|
+| Superadmin | `admin@recipe.kshitijstudio.com` | Everything an admin can. Planned: see the user list and change people's roles |
+| Admin | Kshitij and Lochana, with their Google accounts | Edit and delete every recipe, but not change who wrote one, or see other people's profiles or meal plans |
+| User | Everyone else, including the library account | Manage their own recipes |
+
+In the table below, "an admin" includes the superadmin.
 
 | Data | Read | Write |
 |---|---|---|

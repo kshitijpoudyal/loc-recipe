@@ -1,7 +1,7 @@
 import React, {useState} from "react";
 import {deleteRecipeFromFirebase} from "@/app/utils/firebaseUtils/Recipe";
 import {DEFAULT_RECIPE} from "@/app/data/ConstData";
-import {canManageRecipe} from "@/app/config/firebase";
+import {canManageRecipe} from "@/app/config/roles";
 import {Recipe} from "@/app/data/DataInterface";
 import RecipeCard from "@/app/components/baseComponents/RecipeCard";
 import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";

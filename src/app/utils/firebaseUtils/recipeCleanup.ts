@@ -1,5 +1,6 @@
 import {doc, DocumentData, writeBatch} from "firebase/firestore";
-import {db, globalUserId, isAdminUser, userRecipeCol} from "@/app/config/firebase";
+import {db, globalUserId, userRecipeCol} from "@/app/config/firebase";
+import {isAdminUser} from "@/app/config/roles";
 import {Recipe} from "@/app/data/DataInterface";
 import {LIBRARY_RECIPE_NAME} from "@/app/data/libraryRecipes";
 
