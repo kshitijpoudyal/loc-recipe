@@ -1,0 +1,7 @@
+# Downloaded by setup.sh, never committed
+node_modules/
+vendor/
+models
+models/
+.venv/
+__pycache__/
