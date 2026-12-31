@@ -1,4 +1,4 @@
-import {addDoc, collection, deleteDoc, doc, getDocs, setDoc, updateDoc} from "firebase/firestore";
+import {addDoc, collection, deleteDoc, doc, getDocs, setDoc, updateDoc, writeBatch} from "firebase/firestore";
 import {db, globalUserId, storage, userRecipeCol} from "@/app/config/firebase";
 import {getDownloadURL, ref, uploadBytes} from "firebase/storage";
 import {Recipe} from "@/app/data/DataInterface";
@@ -96,6 +96,18 @@ export const updateRecipeInFirebase = async (recipeId: string, recipe: Recipe) =
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await setDoc(doc(db, userRecipeCol(globalUserId), recipeId), data as any);
     }
+};
+
+/** Change only the nutrition, on the owner's recipe and its shared-library copy together. */
+export const updateRecipeNutrition = async (recipe: Recipe, nutrition: NonNullable<Recipe["nutrition"]>) => {
+    const {recipeId, createdBy} = recipe;
+    if (!recipeId || !createdBy) throw new Error("Recipe has no ID or owner: cannot update");
+    const batch = writeBatch(db);
+    batch.update(doc(db, userRecipeCol(createdBy), recipeId), {nutrition});
+    if (recipe.isPublic && createdBy !== globalUserId) {
+        batch.update(doc(db, userRecipeCol(globalUserId), recipeId), {nutrition});
+    }
+    await batch.commit();
 };
 
 export const toggleRecipePublic = async (recipe: Recipe): Promise<void> => {

@@ -200,3 +200,13 @@ Reels aren't in Firebase. `src/lib/reels/reelStore.ts` keeps them in IndexedDB (
 | `video`, `thumb` | MP4 and JPEG blobs |
 
 `GET /api/recipe-photo?url=` streams a photo from this app's own Storage bucket, because Firebase doesn't let a page read its pixels cross-origin. Any other URL gets 400.
+
+---
+
+## 8. USDA Food Table
+
+`public/usda/foods.json` is a static file built by `npm run import-usda` from USDA FoodData Central's SR Legacy dataset (public domain, final release April 2018). Nothing is stored in Firestore and no API key is needed.
+
+Each row is `[fdcId, description, kcal, protein, carbs, fat, fiber, sugar, portions]`, with nutrients per 100 g and `portions` as `[label, grams]`. Baby food, fast food, restaurant food and ready meals are left out.
+
+`src/lib/nutrition/aliases.ts` maps everyday ingredient names to USDA descriptions. Add a line there when an ingredient is matched badly or not at all.

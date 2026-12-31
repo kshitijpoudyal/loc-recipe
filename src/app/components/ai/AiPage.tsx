@@ -84,17 +84,21 @@ export function AiScreen({title, back, bar, children}: AiPageProps) {
     );
 }
 
-/** Shows its children to signed-in people who may use AI, and says what to do to everyone else. */
-export function AiGate({children}: {children: (user: User) => React.ReactNode}) {
+/**
+ * Shows its children to signed-in people who may use AI, and says what to do to everyone else.
+ * With `offTo`, people without AI are sent to that page instead.
+ */
+export function AiGate({children, offTo}: {children: (user: User) => React.ReactNode; offTo?: string}) {
     const router = useRouter();
     const {user, authLoading} = useAuth();
     const {access, recheck} = useAiAccess(user);
 
     useEffect(() => {
         if (!authLoading && !user) redirectToLogin(router);
-    }, [router, user, authLoading]);
+        else if (user && access === "off" && offTo) router.replace(offTo);
+    }, [router, user, authLoading, access, offTo]);
 
-    if (authLoading || !user || access === "loading") return <LoaderComponent loading={true}/>;
+    if (authLoading || !user || access === "loading" || (access === "off" && offTo)) return <LoaderComponent loading={true}/>;
     if (access === "verify") return <AiScreen><ConfirmEmail user={user} recheck={recheck}/></AiScreen>;
     if (access === "off") return (
         <AiScreen>

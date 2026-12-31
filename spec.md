@@ -30,6 +30,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Assign recipes to a day + meal slot | Picker with search and filters; deselect to remove. Recipes without a meal type always show |
 | Add to plan from a recipe | Day + meal picker in the recipe details modal; appends to the slot |
 | Make a reel | Turns a recipe into a 9:16 video in one of three styles; made and kept on the device |
+| Check nutrition | Compares a recipe's nutrition with what its ingredients add up to in USDA data; in recipe details and both forms |
 | Installable PWA | Manifest + service worker |
 | Responsive layout | Mobile-first, adapts to desktop |
 | AI recipes | Written from a chat or a fridge photo, or by remixing a recipe. Allowlisted people with a confirmed email only; hidden for everyone else |
@@ -87,7 +88,18 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 
 Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari 16.4+, Chrome 94+ or desktop Firefox 130+.
 
-### 3.5 AI recipes
+### 3.5 Nutrition Check
+
+1. "Check nutrition" appears in recipe details and in the add and edit forms. The USDA table loads on first use.
+2. Each ingredient is matched to a USDA food, turned into grams, and added up per serving. Anything that can't be matched or weighed is listed as not counted.
+3. A stated number is flagged when it sits outside the estimate by more than the tolerance (25% for calories, 30% for protein, carbs and fat, 50% for fiber, with a small fixed allowance). With an uncounted ingredient the estimate is a minimum, so only low numbers are flagged.
+4. Frying oil is allowed to range from almost none to all of it eaten; optional ingredients may be left out.
+5. In the forms, "Use the USDA numbers" fills in the nutrition fields, once every ingredient is counted. Nothing changes until the recipe is saved, and saving is never blocked.
+6. Importing a recipe (from a URL or JSON) opens the check by itself.
+7. Recipes whose numbers fit show a "verified" icon on their card and in the details. It is worked out from the recipe each time and never stored, so it can't go stale.
+8. `/nutrition-check` (in the account menu) checks every recipe the person can see, grouped by result. Owners can apply the USDA numbers to their own recipes there.
+
+### 3.6 AI recipes
 
 Shown only when `GET /api/ai` says the person may use AI. "Create" then opens `/create` instead of `/add-recipe`.
 

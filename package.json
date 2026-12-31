@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "import-usda": "node scripts/import-usda.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

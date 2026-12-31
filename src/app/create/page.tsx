@@ -16,7 +16,7 @@ const OTHER_WAYS = [
 
 export default function CreatePage() {
     return (
-        <AiGate>
+        <AiGate offTo="/add-recipe">
             {() => (
                 <AiScreen>
                     <div className="pt-6 space-y-8">

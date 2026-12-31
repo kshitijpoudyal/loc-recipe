@@ -55,8 +55,9 @@ export default function NavigationMenu() {
         {href: "/", label: "Recipes", icon: "menu_book"},
         {href: "/daily-schedule", label: "Planner", icon: "calendar_month", authOnly: true},
         {
-            // With AI on, Create offers ways to get a recipe written; otherwise it is the recipe form
-            href: aiAccess === "ready" || aiAccess === "verify" ? "/create" : "/add-recipe",
+            // With AI on, Create offers ways to get a recipe written; otherwise it is the recipe form.
+            // Tapped before that is known, /create waits for the answer and forwards if AI is off.
+            href: aiAccess === "off" ? "/add-recipe" : "/create",
             label: "Create", icon: "add_circle", authOnly: true, also: ["/create", "/add-recipe", "/remix"],
         },
         {href: "/login", label: "Sign In", icon: "account_circle", guestOnly: true},
@@ -159,6 +160,14 @@ export default function NavigationMenu() {
                                     <Link href="/my-reels" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
                                         <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">movie</span>
                                         My reels
+                                    </Link>
+                                </MenuItem>
+                            )}
+                            {user && (
+                                <MenuItem>
+                                    <Link href="/nutrition-check" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
+                                        <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">fact_check</span>
+                                        Nutrition check
                                     </Link>
                                 </MenuItem>
                             )}
@@ -272,6 +281,17 @@ export default function NavigationMenu() {
                             >
                                 <span className="material-symbols-outlined text-primary" aria-hidden="true">movie</span>
                                 <span className="flex-1 font-body text-on-surface">My reels</span>
+                                <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                href="/nutrition-check"
+                                onClick={() => setAccountSheetOpen(false)}
+                                className="flex items-center gap-4 px-4 h-14 hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-primary" aria-hidden="true">fact_check</span>
+                                <span className="flex-1 font-body text-on-surface">Nutrition check</span>
                                 <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>
                             </Link>
                         )}
