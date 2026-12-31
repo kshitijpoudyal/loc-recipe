@@ -57,6 +57,8 @@ export default function AddRecipeComponent() {
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [importedImageUrl, setImportedImageUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    // Every import opens the nutrition check, so wrong numbers are seen before saving
+    const [importCount, setImportCount] = useState(0);
     const [importUrl, setImportUrl] = useState('');
     const [importLoading, setImportLoading] = useState(false);
     const [importStatus, setImportStatus] = useState<{type: 'success' | 'error'; message: string} | null>(null);
@@ -127,6 +129,7 @@ export default function AddRecipeComponent() {
         setImportedImageUrl(null);
         setImportUrl('');
         setImportStatus(null);
+        setImportCount(0);
     };
 
     const prefillForm = (data: {
@@ -135,6 +138,7 @@ export default function AddRecipeComponent() {
         nutrition?: {calories?: number; protein?: number; carbohydrates?: number; fats?: number; fiber?: number};
         imageUrl?: string;
     }) => {
+        setImportCount(n => n + 1);
         if (data.name) setName(data.name);
         if (data.prepTime) setPrepTime(data.prepTime);
         if (data.cookTime) setCookTime(data.cookTime);
@@ -207,6 +211,7 @@ export default function AddRecipeComponent() {
     const nutritionCheck = (
         <NutritionCheck
             className="mt-4"
+            openSignal={importCount}
             recipe={{
                 ingredients: rowsToIngredients(ingredientRows),
                 servings: Number(servings) || undefined,

@@ -92,7 +92,10 @@ Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari
 2. Each ingredient is matched to a USDA food, turned into grams, and added up per serving. Anything that can't be matched or weighed is listed as not counted.
 3. A stated number is flagged when it sits outside the estimate by more than the tolerance (25% for calories, 30% for protein, carbs and fat, 50% for fiber, with a small fixed allowance). With an uncounted ingredient the estimate is a minimum, so only low numbers are flagged.
 4. Frying oil is allowed to range from almost none to all of it eaten; optional ingredients may be left out.
-5. In the forms, "Use the USDA numbers" fills in the nutrition fields. Nothing changes until the recipe is saved, and saving is never blocked.
+5. In the forms, "Use the USDA numbers" fills in the nutrition fields, once every ingredient is counted. Nothing changes until the recipe is saved, and saving is never blocked.
+6. Importing a recipe (from a URL or JSON) opens the check by itself.
+7. Recipes whose numbers fit show a "verified" icon on their card and in the details. It is worked out from the recipe each time and never stored, so it can't go stale.
+8. `/nutrition-check` (in the account menu) checks every recipe the person can see, grouped by result. Owners can apply the USDA numbers to their own recipes there.
 
 ---
 

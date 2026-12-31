@@ -5,7 +5,7 @@ import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
 import {Recipe} from "@/app/data/DataInterface";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
-import {FoodIndex, loadFoodIndex} from "@/lib/nutrition/match";
+import {useFoodIndex} from "@/app/utils/useFoodIndex";
 import {checkNutrition, NutrientCheck, NutritionReport, toStoredNutrition} from "@/lib/nutrition/validate";
 import {NutrientKey} from "@/lib/nutrition/types";
 
@@ -37,44 +37,36 @@ interface NutritionCheckProps {
     /** Forms pass this to offer filling in the estimate. */
     onApply?: (nutrition: NonNullable<Recipe["nutrition"]>) => void;
     className?: string;
+    /** Opens the check when it goes up, such as after an import. Back to 0 closes it. */
+    openSignal?: number;
 }
 
 /** Compares a recipe's nutrition with what its ingredients add up to in USDA data. */
-export default function NutritionCheck({recipe, onApply, className = ""}: NutritionCheckProps) {
-    const [index, setIndex] = useState<FoodIndex | null>(null);
+export default function NutritionCheck({recipe, onApply, className = "", openSignal = 0}: NutritionCheckProps) {
     const [open, setOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const report = useMemo(() => index && open ? checkNutrition(recipe, index) : null, [index, open, recipe]);
-
-    async function toggle() {
-        if (open) { setOpen(false); return; }
-        setLoading(true);
-        setFailed(false);
-        try {
-            setIndex(await loadFoodIndex());
-            setOpen(true);
-        } catch (e) {
-            console.error("Error loading USDA data:", e);
-            setFailed(true);
-        } finally {
-            setLoading(false);
-        }
+    const [seenSignal, setSeenSignal] = useState(openSignal);
+    if (openSignal !== seenSignal) {
+        setSeenSignal(openSignal);
+        setOpen(openSignal > 0);
     }
+    const {index, failed} = useFoodIndex(open);
+    const report = useMemo(() => index ? checkNutrition(recipe, index) : null, [index, recipe]);
+    const loading = open && !index && !failed;
+    const checked = report?.verdict === "ok";
 
     const top = report && headline(report);
     const unknown = report?.lines.filter(l => l.status === "unknown") ?? [];
 
     return (
         <div className={className}>
-            <button type="button" onClick={toggle} disabled={loading} aria-expanded={open}
+            <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
                 className="pressable h-10 px-4 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-body text-sm font-semibold inline-flex items-center gap-1.5">
-                {loading ? <Spinner/> : <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">fact_check</span>}
-                {open ? "Hide nutrition check" : "Check nutrition"}
+                {loading ? <Spinner/> : <span className="material-symbols-outlined text-[18px] text-primary" style={checked ? {fontVariationSettings: "'FILL' 1"} : undefined} aria-hidden="true">{checked ? "verified" : "fact_check"}</span>}
+                {open ? "Hide nutrition check" : checked ? "Nutrition checked" : "Check nutrition"}
             </button>
-            {failed && <p role="alert" className="mt-2 font-body text-sm text-error">Couldn’t load the USDA data. Check your connection and try again.</p>}
+            {open && failed && <p role="alert" className="mt-2 font-body text-sm text-error">Couldn’t load the USDA data. Check your connection, then close and open this again.</p>}
 
-            <Presence show={!!report}>
+            <Presence show={open && !!report}>
                 {report && top && (
                     <div className="mt-3 rounded-2xl bg-surface-container-low p-4 font-body text-sm text-on-surface">
                         <p role="status" className="flex items-start gap-2 font-semibold">
@@ -142,7 +134,7 @@ export default function NutritionCheck({recipe, onApply, className = ""}: Nutrit
                             </details>
                         )}
 
-                        {onApply && report.verdict !== "unavailable" && report.verdict !== "ok" && (
+                        {onApply && unknown.length === 0 && report.verdict !== "unavailable" && report.verdict !== "ok" && (
                             <button type="button" onClick={() => onApply(toStoredNutrition(report.perServing))}
                                 className="pressable mt-4 h-10 px-4 rounded-full bg-primary text-on-primary font-body text-sm font-semibold">
                                 Use the USDA numbers
