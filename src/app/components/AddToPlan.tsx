@@ -4,6 +4,8 @@ import React, {useId, useState} from "react";
 import Link from "next/link";
 import {MealType, Recipe} from "@/app/data/DataInterface";
 import {MEAL_TYPES, WEEK_DAYS} from "@/app/data/ConstData";
+import Presence from "@/app/components/baseComponents/Presence";
+import Spinner from "@/app/components/baseComponents/Spinner";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {addRecipeToSlot} from "@/app/utils/firebaseUtils/DailySchedule";
 import {mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
@@ -56,7 +58,7 @@ export default function AddToPlan({recipe, onAdded}: AddToPlanProps) {
         }
     };
 
-    const selectCss = "bg-surface-container-lowest border border-outline-variant/30 rounded-full px-3 py-2 font-label text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none";
+    const selectCss = "bg-surface-container-lowest rounded-full px-3 py-2 font-label text-sm text-on-surface transition-shadow focus:ring-2 focus:ring-primary outline-none";
 
     return (
         <section aria-label="Add to plan" className="px-6 md:px-10 pt-6">
@@ -77,15 +79,17 @@ export default function AddToPlan({recipe, onAdded}: AddToPlanProps) {
                 </select>
 
                 <button type="button" onClick={handleAdd} disabled={saving}
-                        className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-bold hover:opacity-90 active:scale-95 transition-all disabled:opacity-50">
+                        className="pressable lift inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-bold disabled:opacity-60">
+                    {saving && <Spinner/>}
                     {saving ? "Adding…" : "Add"}
                 </button>
 
-                {status && (
-                    <p role="status" className={`basis-full sm:basis-auto font-label text-sm ${status.type === "success" ? "text-primary" : "text-error"}`}>
-                        {status.message}
+                <Presence show={!!status} variant="pop" className="basis-full sm:basis-auto">
+                    <p role="status" className={`flex items-center gap-1.5 font-label text-sm font-medium ${status?.type === "success" ? "text-primary" : "text-error"}`}>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{status?.type === "success" ? "check_circle" : "error"}</span>
+                        {status?.message}
                     </p>
-                )}
+                </Presence>
             </div>
         </section>
     );

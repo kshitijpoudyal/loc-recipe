@@ -1,6 +1,6 @@
 "use client";
 
-import React, {createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
+import React, {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {Dialog, DialogPanel, DialogTitle} from "@headlessui/react";
 import {
     animateFade,
@@ -58,6 +58,7 @@ export default function Sheet({
     afterLeave,
 }: SheetProps) {
     const [mounted, setMounted] = useState(open);
+    const transitionName = `sheet-${useId().replace(/\W/g, "")}`;
     const panelRef = useRef<HTMLDivElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
     const y = useRef<number | null>(null); // presentation value: current on-screen offset in px
@@ -191,7 +192,7 @@ export default function Sheet({
         : "max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] md:max-h-[88vh]";
 
     return (
-        <Dialog open={mounted} onClose={onClose} className="relative z-[60]">
+        <Dialog open={mounted} onClose={onClose} className="relative z-[60] vt-overlay" style={{viewTransitionName: transitionName}}>
             <div
                 ref={backdropRef}
                 aria-hidden="true"

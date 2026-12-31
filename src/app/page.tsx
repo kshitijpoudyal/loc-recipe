@@ -1,8 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Image from "next/image";
-import {isOptimizableImage} from "@/app/utils/imageUtils";
+import React, { useDeferredValue, useMemo, useState, ViewTransition } from "react";
 import { Recipe } from "@/app/data/DataInterface";
 import { MEAL_TYPES } from "@/app/data/ConstData";
 import { useRecipes } from "@/app/components/baseComponents/RecipeProvider";
@@ -13,6 +11,8 @@ import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";
 import EditRecipeModal from "@/app/components/pageComponents/EditRecipe";
 import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
 import { FloatingAlert } from "@/app/components/Alerts";
+import RecipeImage from "@/app/components/baseComponents/RecipeImage";
+import SlidingIndicator from "@/app/components/baseComponents/SlidingIndicator";
 import Sheet, { SheetDragArea } from "@/app/components/baseComponents/Sheet";
 
 const HERO_IMAGE = "https://lh3.googleusercontent.com/aida-public/AB6AXuAHgwX2m5vJzXbS63imMz81bbkjghfpwp-wSx1jn3gHGeFKTzfMx_nWJGwSCvMfRXr4WIoNtFKNXqV9I82wP1xm4qouNJubz7SJ3sgEfx4trD0YJqiaNXE0TnzP-6fQo72nhu1SGDkmOcwSGA2J9MENranzQfzE9_9j84vJIGw9vWLWlqLFgfweqxc2HQeFp4-XzgH6ZcBxPYlpJ6iQfrIUbJ4lnk7tFvism_wgBalo_z7oX-9NdQIohGe5Pv974ak96tF2m9dlYYX9";
@@ -61,19 +61,13 @@ function RecipeTile({ recipe, onOpen }: { recipe: Recipe; onOpen: () => void }) 
             className="group pressable block w-full text-left rounded-[1.75rem] focus-visible:outline-offset-4"
         >
             <div className="relative aspect-[4/3] rounded-[1.75rem] overflow-hidden bg-surface-container shadow-[0_1px_2px_rgba(24,29,20,0.06)] transition-shadow duration-500 group-hover:shadow-[0_16px_40px_rgba(24,29,20,0.14)]">
-                {recipe.imageUrl ? (
-                    <Image
-                        src={recipe.imageUrl} unoptimized={!isOptimizableImage(recipe.imageUrl)}
-                        alt=""
-                        fill
-                        sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                    />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center text-outline">
-                        <span className="material-symbols-outlined text-5xl" aria-hidden="true">restaurant</span>
-                    </div>
-                )}
+                <RecipeImage
+                    src={recipe.imageUrl}
+                    fill
+                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                    iconClass="text-5xl"
+                    className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                />
                 {recipe.mealType && recipe.mealType.length > 0 && (
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                         {recipe.mealType.map(type => (
@@ -99,6 +93,21 @@ function RecipeTile({ recipe, onOpen }: { recipe: Recipe; onOpen: () => void }) 
     );
 }
 
+/** Tiles glide to their new places when the list is filtered, searched or changed. */
+function RecipeList({ recipes, intro, onOpen, className }: { recipes: Recipe[]; intro: boolean; onOpen: (recipe: Recipe) => void; className: string }) {
+    return (
+        <div className={className}>
+            {recipes.map((recipe, i) => (
+                <ViewTransition key={recipe.recipeId} enter="tile-in" exit="tile-out" update="tile">
+                    <div className={intro ? "rise-in" : undefined} style={{ "--i": i } as React.CSSProperties}>
+                        <RecipeTile recipe={recipe} onOpen={() => onOpen(recipe)}/>
+                    </div>
+                </ViewTransition>
+            ))}
+        </div>
+    );
+}
+
 function TileSkeleton() {
     return (
         <div aria-hidden="true">
@@ -116,6 +125,11 @@ export default function HomePage() {
     const { user } = useAuth();
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    // The list follows a beat behind the controls, which keeps them instant and lets the list animate
+    const listFilter = useDeferredValue(activeFilter);
+    const listQuery = useDeferredValue(searchQuery);
+    // Tiles rise in one after another on arrival only, not each time a filter brings them back
+    const [intro, setIntro] = useState(true);
     const [filterSheetOpen, setFilterSheetOpen] = useState(false);
     const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
     const [detailOpen, setDetailOpen] = useState(false);
@@ -155,6 +169,9 @@ export default function HomePage() {
         }
     };
 
+    const changeFilter = (value: string | null) => { setIntro(false); setActiveFilter(value); };
+    const changeSearch = (value: string) => { setIntro(false); setSearchQuery(value); };
+
     const isOwner = (recipe: Recipe) => !!(user && recipe.createdBy === user.uid);
 
     const filterOptions = [
@@ -165,16 +182,16 @@ export default function HomePage() {
     const activeFilterLabel = filterOptions.find(o => o.value === activeFilter)?.label;
 
     const filteredRecipes = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
+        const q = listQuery.trim().toLowerCase();
         return recipes.filter(r => {
             const matchesFilter =
-                !activeFilter ? true :
-                activeFilter === 'my-recipes' ? r.createdBy === user?.uid :
-                r.mealType?.includes(activeFilter);
+                !listFilter ? true :
+                listFilter === 'my-recipes' ? r.createdBy === user?.uid :
+                r.mealType?.includes(listFilter);
             const matchesSearch = !q || r.name.toLowerCase().includes(q);
             return matchesFilter && matchesSearch;
         });
-    }, [recipes, activeFilter, searchQuery, user?.uid]);
+    }, [recipes, listFilter, listQuery, user?.uid]);
 
     // Daily pick — deterministic seed so it's consistent all day
     const [dayIndex] = useState(() => Math.floor(Date.now() / (1000 * 60 * 60 * 24)));
@@ -218,26 +235,27 @@ export default function HomePage() {
         </button>
     );
 
-    const searchField = (
+    // Rendered once per layout, so each copy needs its own id
+    const searchField = (id: string) => (
         <div className="relative flex-1">
-            <label htmlFor="recipe-search" className="sr-only">Search recipes</label>
+            <label htmlFor={id} className="sr-only">Search recipes</label>
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/70 pointer-events-none text-[22px]" aria-hidden="true">search</span>
             <input
-                id="recipe-search"
+                id={id}
                 type="search"
                 enterKeyHint="search"
                 autoComplete="off"
                 placeholder="Search recipes"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full h-12 md:h-14 bg-surface-container rounded-2xl pl-12 pr-11 font-body text-base text-on-surface placeholder:text-on-surface-variant/60 outline-none focus:bg-surface-container-high focus:ring-2 focus:ring-primary/30 transition-colors [&::-webkit-search-cancel-button]:hidden"
+                onChange={e => changeSearch(e.target.value)}
+                className="w-full h-12 md:h-14 bg-surface-container rounded-2xl pl-12 pr-11 font-body text-base text-on-surface placeholder:text-on-surface-variant/60 outline-none focus:bg-surface-container-high focus:ring-2 focus:ring-primary/30 transition-[background-color,box-shadow] duration-200 [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
                 <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => changeSearch('')}
                     aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-on-surface/10 text-on-surface-variant flex items-center justify-center"
+                    className="pop-in absolute right-2 inset-y-0 my-auto w-8 h-8 rounded-full bg-on-surface/10 text-on-surface-variant flex items-center justify-center hover:bg-on-surface/15 transition-colors"
                 >
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
                 </button>
@@ -246,7 +264,7 @@ export default function HomePage() {
     );
 
     const emptyState = (
-        <div className="text-center py-20">
+        <div className="text-center py-20 rise-in">
             <span className="material-symbols-outlined text-5xl text-outline-variant" aria-hidden="true">search_off</span>
             <p className="mt-3 font-headline text-xl text-on-surface">No recipes found</p>
             <p className="mt-1 font-body text-sm text-on-surface-variant">
@@ -255,7 +273,7 @@ export default function HomePage() {
             {hasQuery && (
                 <button
                     type="button"
-                    onClick={() => { setSearchQuery(''); setActiveFilter(null); }}
+                    onClick={() => { changeSearch(''); changeFilter(null); }}
                     className="pressable mt-5 px-5 h-10 rounded-full bg-primary/10 text-primary font-body text-sm font-semibold"
                 >
                     Clear filters
@@ -266,7 +284,7 @@ export default function HomePage() {
 
     return (
         <div className="bg-surface text-on-surface">
-            {actionError && <FloatingAlert message={actionError} type="error" onDismiss={() => setActionError(null)}/>}
+            <FloatingAlert message={actionError} type="error" onDismiss={() => setActionError(null)}/>
 
             {/* ── Mobile layout ── */}
             <div className="md:hidden pt-[calc(3.5rem+env(safe-area-inset-top))]">
@@ -276,22 +294,8 @@ export default function HomePage() {
                     {loading ? (
                         <div className="shimmer w-full aspect-[4/5] rounded-[2rem]"/>
                     ) : heroRecipe && (
-                        <div className="relative w-full aspect-[4/5] rounded-[2rem] overflow-hidden bg-surface-container shadow-[0_8px_32px_rgba(24,29,20,0.12)] transition-transform duration-150 ease-out has-[>.hero-hit:active]:scale-[0.985]">
-                            {heroRecipe.imageUrl ? (
-                                <Image
-                                    key={heroRecipe.recipeId}
-                                    src={heroRecipe.imageUrl} unoptimized={!isOptimizableImage(heroRecipe.imageUrl)}
-                                    alt=""
-                                    fill
-                                    loading="eager"
-                                    sizes="100vw"
-                                    className="object-cover animate-[fade-in_450ms_ease-out]"
-                                />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-surface-container-high">
-                                    <span className="material-symbols-outlined text-outline text-6xl" aria-hidden="true">restaurant</span>
-                                </div>
-                            )}
+                        <div className="rise-in relative w-full aspect-[4/5] rounded-[2rem] overflow-hidden bg-surface-container shadow-[0_8px_32px_rgba(24,29,20,0.12)] transition-transform duration-150 ease-out has-[>.hero-hit:active]:scale-[0.985]">
+                            <RecipeImage src={heroRecipe.imageUrl} fill loading="eager" sizes="100vw" iconClass="text-6xl" className="object-cover"/>
                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none"/>
 
                             {/* Whole card opens the recipe */}
@@ -300,12 +304,14 @@ export default function HomePage() {
                                 onClick={() => openRecipe(heroRecipe)}
                                 className="hero-hit absolute inset-0 text-left flex flex-col justify-end p-6"
                             >
-                                <span className="font-label text-xs font-semibold uppercase tracking-[0.12em] text-white/80 mb-2">
-                                    {isTodaysPick ? "Today’s Pick" : "Try This"}
-                                    {heroRecipe.mealType?.[0] && <> · <span className="capitalize">{heroRecipe.mealType[0]}</span></>}
+                                <span key={heroRecipe.recipeId} className="rise-in block">
+                                    <span className="block font-label text-xs font-semibold uppercase tracking-[0.12em] text-white/85 mb-2">
+                                        {isTodaysPick ? "Today’s Pick" : "Try This"}
+                                        {heroRecipe.mealType?.[0] && ` · ${heroRecipe.mealType[0]}`}
+                                    </span>
+                                    <h2 className="font-headline text-[2rem] leading-[1.1] text-white font-bold">{heroRecipe.name}</h2>
+                                    <RecipeMeta recipe={heroRecipe} className="mt-3 !text-white/85"/>
                                 </span>
-                                <h2 className="font-headline text-[2rem] leading-[1.1] text-white font-bold">{heroRecipe.name}</h2>
-                                <RecipeMeta recipe={heroRecipe} className="mt-3 !text-white/85"/>
                             </button>
                             {shuffleButton}
                         </div>
@@ -313,9 +319,9 @@ export default function HomePage() {
                 </section>
 
                 {/* Search + filter */}
-                <section className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 px-4 py-2 material-chrome">
+                <section style={{ viewTransitionName: "recipe-search" }} className="vt-chrome sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 px-4 py-2 material-chrome">
                     <div className="flex gap-2 items-center">
-                        {searchField}
+                        {searchField("recipe-search-mobile")}
                         <button
                             type="button"
                             onClick={() => setFilterSheetOpen(true)}
@@ -324,7 +330,8 @@ export default function HomePage() {
                                 activeFilter ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
                             }`}
                         >
-                            <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+                            <span className="material-symbols-outlined icon-grow" aria-hidden="true">tune</span>
+                            {activeFilter && <span className="pop-in absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-secondary-container ring-2 ring-surface" aria-hidden="true"/>}
                         </button>
                     </div>
                 </section>
@@ -342,11 +349,7 @@ export default function HomePage() {
                     {loading ? (
                         <div className="space-y-10">{Array.from({ length: 3 }).map((_, i) => <TileSkeleton key={i}/>)}</div>
                     ) : filteredRecipes.length === 0 ? emptyState : (
-                        <div className="space-y-10">
-                            {filteredRecipes.map(recipe => (
-                                <RecipeTile key={recipe.recipeId} recipe={recipe} onOpen={() => openRecipe(recipe)}/>
-                            ))}
-                        </div>
+                        <RecipeList className="space-y-10" recipes={filteredRecipes} intro={intro} onOpen={openRecipe}/>
                     )}
                 </section>
             </div>
@@ -364,20 +367,19 @@ export default function HomePage() {
                     </button>
                 </SheetDragArea>
                 <div className="px-4 pb-6 overflow-y-auto overscroll-contain">
-                    <div role="radiogroup" aria-label="Category" className="rounded-2xl bg-surface-container-lowest overflow-hidden divide-y divide-on-surface/5">
+                    <div role="group" aria-label="Category" className="rounded-2xl bg-surface-container-lowest overflow-hidden divide-y divide-on-surface/5">
                         {filterOptions.map(item => {
                             const isActive = activeFilter === item.value;
                             return (
                                 <button
                                     key={item.label}
                                     type="button"
-                                    role="radio"
-                                    aria-checked={isActive}
-                                    onClick={() => setActiveFilter(item.value)}
-                                    className="w-full flex items-center gap-4 px-4 h-14 text-left active:bg-on-surface/5 transition-colors"
+                                    aria-pressed={isActive}
+                                    onClick={() => changeFilter(item.value)}
+                                    className="w-full flex items-center gap-4 px-4 h-14 text-left hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors"
                                 >
                                     <span
-                                        className={`material-symbols-outlined ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}
+                                        className={`material-symbols-outlined transition-colors ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}
                                         style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
                                         aria-hidden="true"
                                     >
@@ -385,7 +387,7 @@ export default function HomePage() {
                                     </span>
                                     <span className="flex-1 font-body text-on-surface">{item.label}</span>
                                     {isActive && (
-                                        <span className="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">check</span>
+                                        <span className="pop-in material-symbols-outlined text-primary text-[22px]" aria-hidden="true">check</span>
                                     )}
                                 </button>
                             );
@@ -399,7 +401,7 @@ export default function HomePage() {
                 {/* Hero Section */}
                 <section className="px-8 mb-16">
                     <div className="flex flex-row gap-12 items-center">
-                        <div className="w-5/12 space-y-6">
+                        <div className="w-5/12 space-y-6 rise-in">
                             <h1 className="text-5xl lg:text-7xl font-headline font-bold leading-[1.05] text-on-surface">
                                 The Art of <br />
                                 <span className="text-primary italic">Mindful Cooking</span>
@@ -409,19 +411,18 @@ export default function HomePage() {
                             </p>
                         </div>
 
-                        <div className="w-7/12 relative">
+                        <div className="w-7/12 relative rise-in" style={{ "--i": 2 } as React.CSSProperties}>
                             {loading ? (
                                 <div className="shimmer rounded-[2rem] h-[360px] lg:h-[450px]"/>
                             ) : (
                                 <div className="group relative rounded-[2rem] overflow-hidden shadow-[0_24px_64px_rgba(24,29,20,0.18)] h-[360px] lg:h-[450px] bg-surface-container">
-                                    <Image
-                                        key={heroRecipe?.recipeId ?? 'fallback'}
-                                        src={heroRecipe?.imageUrl || HERO_IMAGE} unoptimized={!isOptimizableImage(heroRecipe?.imageUrl || HERO_IMAGE)}
-                                        alt=""
+                                    <RecipeImage
+                                        src={heroRecipe ? heroRecipe.imageUrl : HERO_IMAGE}
                                         fill
                                         loading="eager"
                                         sizes="58vw"
-                                        className="object-cover animate-[fade-in_450ms_ease-out] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                                        iconClass="text-7xl"
+                                        className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"/>
                                     {heroRecipe && (
@@ -430,11 +431,13 @@ export default function HomePage() {
                                             onClick={() => openRecipe(heroRecipe)}
                                             className="absolute inset-0 text-left flex flex-col justify-end p-8 focus-visible:outline-offset-[-4px]"
                                         >
-                                            <span className="font-label text-xs font-semibold uppercase tracking-[0.12em] text-white/80 mb-2">
-                                                {isTodaysPick ? "Today’s Pick" : "Try This"}
+                                            <span key={heroRecipe.recipeId} className="rise-in block">
+                                                <span className="block font-label text-xs font-semibold uppercase tracking-[0.12em] text-white/85 mb-2">
+                                                    {isTodaysPick ? "Today’s Pick" : "Try This"}
+                                                </span>
+                                                <span className="block font-headline text-3xl lg:text-4xl font-bold text-white leading-tight max-w-lg">{heroRecipe.name}</span>
+                                                <RecipeMeta recipe={heroRecipe} className="mt-3 !text-white/85"/>
                                             </span>
-                                            <span className="font-headline text-3xl lg:text-4xl font-bold text-white leading-tight max-w-lg">{heroRecipe.name}</span>
-                                            <RecipeMeta recipe={heroRecipe} className="mt-3 !text-white/85"/>
                                         </button>
                                     )}
                                     {shuffleButton}
@@ -446,20 +449,21 @@ export default function HomePage() {
 
                 {/* Search + category filters */}
                 <section className="px-8 mb-12 space-y-5">
-                    {searchField}
-                    <div role="radiogroup" aria-label="Category" className="flex gap-2 overflow-x-auto scrollbar-hide">
+                    {searchField("recipe-search")}
+                    <div role="group" aria-label="Category" className="relative flex gap-2 overflow-x-auto scrollbar-hide">
+                        <SlidingIndicator activeKey={activeFilter ?? "all"} className="z-10 rounded-full bg-primary"/>
                         {filterOptions.map(item => {
                             const isActive = activeFilter === item.value;
                             return (
                                 <button
                                     key={item.label}
                                     type="button"
-                                    role="radio"
-                                    aria-checked={isActive}
-                                    onClick={() => setActiveFilter(item.value)}
+                                    aria-pressed={isActive}
+                                    onClick={() => changeFilter(item.value)}
+                                    data-active={isActive}
                                     className={`pressable h-10 px-4 rounded-full flex items-center gap-2 whitespace-nowrap font-body text-[15px] font-medium ${
                                         isActive
-                                            ? "bg-primary text-on-primary"
+                                            ? "relative z-20 text-on-primary"
                                             : "bg-surface-container text-on-surface hover:bg-surface-container-high"
                                     }`}
                                 >
@@ -478,11 +482,7 @@ export default function HomePage() {
                             {Array.from({ length: 6 }).map((_, i) => <TileSkeleton key={i}/>)}
                         </div>
                     ) : filteredRecipes.length === 0 ? emptyState : (
-                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-                            {filteredRecipes.map((recipe) => (
-                                <RecipeTile key={recipe.recipeId} recipe={recipe} onOpen={() => openRecipe(recipe)}/>
-                            ))}
-                        </div>
+                        <RecipeList className="grid grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12" recipes={filteredRecipes} intro={intro} onOpen={openRecipe}/>
                     )}
                 </section>
             </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
     return (
         <section className="min-h-[80dvh] flex items-center justify-center px-6 pt-[calc(3.5rem+env(safe-area-inset-top))]">
-            <div className="max-w-md text-center">
+            <div className="max-w-md text-center rise-in">
                 <span className="material-symbols-outlined text-6xl text-primary-container" aria-hidden="true">soup_kitchen</span>
                 <p className="mt-4 font-label text-sm font-semibold text-primary">404</p>
                 <h1 className="mt-2 font-headline text-4xl sm:text-5xl font-bold text-on-surface">
@@ -14,7 +14,7 @@ export default function NotFound() {
                 </p>
                 <Link
                     href="/"
-                    className="pressable mt-8 inline-flex items-center gap-2 h-12 px-6 rounded-full bg-primary text-on-primary font-body font-semibold"
+                    className="pressable lift mt-8 inline-flex items-center gap-2 h-12 px-6 rounded-full bg-primary text-on-primary font-body font-semibold"
                 >
                     <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
                     Back to recipes

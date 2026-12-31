@@ -22,10 +22,8 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-surface flex items-center justify-center p-0 md:p-8">
-            <Suspense fallback={<LoaderComponent loading={true}/>}>
-                <LoginComponent/>
-            </Suspense>
-        </div>
+        <Suspense fallback={<LoaderComponent loading={true}/>}>
+            <LoginComponent/>
+        </Suspense>
     );
 }

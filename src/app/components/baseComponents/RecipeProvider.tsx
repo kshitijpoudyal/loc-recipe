@@ -1,6 +1,6 @@
 "use client";
 
-import React, {createContext, useCallback, useContext, useEffect, useState} from "react";
+import React, {createContext, startTransition, useCallback, useContext, useEffect, useRef, useState} from "react";
 import {Recipe} from "@/app/data/DataInterface";
 import {fetchAllRecipes} from "@/app/utils/firebaseUtils/Recipe";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
@@ -22,15 +22,22 @@ export const RecipeProvider: React.FC<{children: React.ReactNode}> = ({children}
     const [recipes, setRecipes] = useState<Recipe[]>([]);
     const [loading, setLoading] = useState(true);
 
+    const loadedFor = useRef<string | null>(null);
+
     const load = useCallback(async () => {
-        setLoading(true);
+        const owner = user?.uid ?? "guest";
+        // Skeletons only for a new person's first load; after an edit or delete the list updates in place
+        if (loadedFor.current !== owner) setLoading(true);
         try {
-            setRecipes(await fetchAllRecipes(user?.uid ?? undefined));
+            const next = await fetchAllRecipes(user?.uid ?? undefined);
+            loadedFor.current = owner;
+            // A transition, so the list animates to its new arrangement
+            startTransition(() => setRecipes(next));
         } catch (err) {
             // Keep showing whatever we had rather than spinning forever.
             console.error("Error loading recipes:", err);
         } finally {
-            setLoading(false);
+            startTransition(() => setLoading(false));
         }
     }, [user?.uid]);
 

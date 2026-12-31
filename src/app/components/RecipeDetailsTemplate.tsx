@@ -1,7 +1,6 @@
-import Image from "next/image";
-import {isOptimizableImage} from "@/app/utils/imageUtils";
+import RecipeImage from "@/app/components/baseComponents/RecipeImage";
 import {Recipe} from "@/app/data/DataInterface";
-import {useState} from "react";
+import React, {useState} from "react";
 import AddToPlan from "@/app/components/AddToPlan";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
 import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
@@ -69,26 +68,18 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                     aria-label="Close"
                     className="pressable w-9 h-9 rounded-full material-thin text-on-surface flex items-center justify-center shadow-sm"
                 >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                    <span className="material-symbols-outlined icon-turn text-[20px]" aria-hidden="true">close</span>
                 </button>
             </SheetDragArea>
 
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 {/* Hero */}
                 <header className="relative w-full h-72 md:h-96 flex-shrink-0 bg-surface-container-high">
-                    {recipe.imageUrl && (
-                        <Image
-                            alt=""
-                            src={recipe.imageUrl} unoptimized={!isOptimizableImage(recipe.imageUrl)}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 896px) 100vw, 896px"
-                        />
-                    )}
+                    <RecipeImage src={recipe.imageUrl} fill sizes="(max-width: 896px) 100vw, 896px" iconClass="text-6xl" className="object-cover"/>
                     <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"/>
                 </header>
 
-                <div className="relative -mt-24 px-6 md:px-10">
+                <div className="relative -mt-24 px-6 md:px-10 rise-in" style={{"--i": 2} as React.CSSProperties}>
                     {/* Tags */}
                     {(recipe.mealType?.length || recipe.ageGroup?.length) ? (
                         <div className="flex flex-wrap gap-1.5 mb-3">
@@ -123,7 +114,7 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                     {isOwner && (
                         <div className="mt-6 flex flex-wrap gap-2">
                             {onEdit && (
-                                <button type="button" onClick={onEdit} className="pressable h-10 px-4 rounded-full bg-primary text-on-primary font-body text-sm font-semibold flex items-center gap-1.5">
+                                <button type="button" onClick={onEdit} className="pressable lift h-10 px-4 rounded-full bg-primary text-on-primary font-body text-sm font-semibold flex items-center gap-1.5">
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
                                     Edit
                                 </button>
@@ -133,16 +124,16 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                                     type="button"
                                     onClick={onTogglePublic}
                                     aria-pressed={!!recipe.isPublic}
-                                    className="pressable h-10 px-4 rounded-full bg-surface-container text-on-surface font-body text-sm font-semibold flex items-center gap-1.5"
+                                    className="pressable h-10 px-4 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-body text-sm font-semibold flex items-center gap-1.5"
                                 >
-                                    <span className={`material-symbols-outlined text-[18px] ${recipe.isPublic ? 'text-primary' : 'text-on-surface-variant'}`} aria-hidden="true">
+                                    <span key={String(!!recipe.isPublic)} className={`pop-in material-symbols-outlined text-[18px] ${recipe.isPublic ? 'text-primary' : 'text-on-surface-variant'}`} aria-hidden="true">
                                         {recipe.isPublic ? 'public' : 'lock'}
                                     </span>
                                     {recipe.isPublic ? 'Public' : 'Private'}
                                 </button>
                             )}
                             {onDelete && (
-                                <button type="button" onClick={onDelete} className="pressable h-10 px-4 rounded-full bg-error/10 text-error font-body text-sm font-semibold flex items-center gap-1.5">
+                                <button type="button" onClick={onDelete} className="pressable h-10 px-4 rounded-full bg-error/10 hover:bg-error/15 text-error font-body text-sm font-semibold flex items-center gap-1.5">
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                                     Delete
                                 </button>
@@ -168,7 +159,7 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                 <AddToPlan recipe={recipe} onAdded={onAddedToPlan}/>
 
                 {/* Body */}
-                <div className="px-6 md:px-10 pt-10 pb-12 grid grid-cols-1 md:grid-cols-12 gap-10">
+                <div style={{"--i": 5} as React.CSSProperties} className="rise-in px-6 md:px-10 pt-10 pb-12 grid grid-cols-1 md:grid-cols-12 gap-10">
                     {hasIngredients && (
                         <section className="md:col-span-5">
                             <div className="flex items-baseline justify-between mb-4">
@@ -182,15 +173,22 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                                     const isChecked = checkedItems.has(idx);
                                     return (
                                         <li key={idx}>
-                                            <label className="flex items-start gap-3 cursor-pointer px-2 py-2.5 rounded-xl hover:bg-surface-container-low active:bg-surface-container-low transition-colors">
+                                            <label className="relative flex items-start gap-3 cursor-pointer px-2 py-2.5 rounded-xl hover:bg-surface-container-low active:bg-surface-container-low transition-colors">
                                                 <input
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleIngredient(idx)}
-                                                    className="mt-0.5 w-5 h-5 flex-shrink-0 accent-primary cursor-pointer"
+                                                    className="peer sr-only"
                                                 />
-                                                <span className={`font-body text-[15px] leading-snug transition-colors ${isChecked ? 'line-through text-outline' : 'text-on-surface'}`}>
-                                                    {formatIngredient(ingredient)}
+                                                <span className="tick mt-px w-5 h-5 flex-shrink-0 rounded-full bg-surface-container-lowest ring-2 ring-inset ring-outline/50 peer-checked:bg-primary peer-checked:ring-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" aria-hidden="true">
+                                                    <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5 stroke-on-primary" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                                                        <path pathLength={1} d="M5.8 10.4l2.9 2.9 5.6-6.2"/>
+                                                    </svg>
+                                                </span>
+                                                <span className="font-body text-[15px] leading-snug">
+                                                    <span className={`strike ${isChecked ? 'text-on-surface-variant/70' : 'text-on-surface'}`} data-checked={isChecked}>
+                                                        {formatIngredient(ingredient)}
+                                                    </span>
                                                 </span>
                                             </label>
                                         </li>
