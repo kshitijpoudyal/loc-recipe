@@ -6,6 +6,7 @@ import {FloatingAlert} from "@/app/components/Alerts";
 import NutritionCheck from "@/app/components/NutritionCheck";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
+import {canManageRecipe} from "@/app/config/firebase";
 import {Recipe} from "@/app/data/DataInterface";
 import {updateRecipeNutrition} from "@/app/utils/firebaseUtils/Recipe";
 import {useFoodIndex} from "@/app/utils/useFoodIndex";
@@ -69,7 +70,7 @@ export default function NutritionCheckPage() {
                                                 <NutritionCheck
                                                     className="mt-2"
                                                     recipe={recipe}
-                                                    onApply={recipe.createdBy === user?.uid ? n => apply(recipe, n) : undefined}
+                                                    onApply={canManageRecipe(user?.uid, recipe) ? n => apply(recipe, n) : undefined}
                                                 />
                                             </li>
                                         ))}
