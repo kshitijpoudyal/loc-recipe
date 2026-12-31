@@ -36,7 +36,8 @@ export interface Recipe {
     isPublic?: boolean,
     createdAt?: Date,
     createdBy?: string,
-    createdByName?: string
+    createdByName?: string,
+    aiGenerated?: boolean // written by AI, so readers are told to check it
 }
 
 export interface DailySchedule {

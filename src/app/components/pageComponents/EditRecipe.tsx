@@ -120,6 +120,7 @@ export default function EditRecipeModal({isOpen, recipe, setIsOpenAction}: EditR
                 createdBy: recipe.createdBy,
                 createdByName: recipe.createdByName,
                 isPublic: recipe.isPublic,
+                aiGenerated: recipe.aiGenerated,
                 name,
                 prepTime: prepTime !== '' ? Number(prepTime) : undefined,
                 cookTime: cookTime !== '' ? Number(cookTime) : undefined,

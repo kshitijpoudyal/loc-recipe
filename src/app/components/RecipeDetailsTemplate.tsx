@@ -3,6 +3,7 @@ import {Recipe} from "@/app/data/DataInterface";
 import React, {useState} from "react";
 import Link from "next/link";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
+import {useAiAccess} from "@/lib/ai/client";
 import {Menu, MenuButton, MenuItem, MenuItems} from "@headlessui/react";
 import {AddToPlanButton} from "@/app/components/AddToPlan";
 import NutritionCheck from "@/app/components/NutritionCheck";
@@ -38,6 +39,7 @@ function MenuIcon({name}: {name: string}) {
 
 export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, onDelete, onEdit, onTogglePublic, onAddedToPlan}: RecipeDetailsTemplate) {
     const {user} = useAuth();
+    const {access: aiAccess} = useAiAccess(user);
     // Checked ingredients belong to one recipe; switching recipes starts fresh
     const [checked, setChecked] = useState<{recipeId?: string; items: Set<number>}>({items: new Set()});
     const checkedItems = checked.recipeId === recipe.recipeId ? checked.items : new Set<number>();
@@ -60,6 +62,11 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
     const hasIngredients = !!recipe.ingredients?.length;
     const hasSteps = !!recipe.steps?.length;
     const reelHref = user && recipe.recipeId && hasSteps ? `/make-reel?recipe=${encodeURIComponent(recipe.recipeId)}` : null;
+    const remixHref = aiAccess === "ready" && recipe.recipeId && hasSteps ? `/remix?recipe=${encodeURIComponent(recipe.recipeId)}` : null;
+    // The bar has room for one action beside Add to plan; Remix takes it and the reel moves into the menu
+    const secondary = remixHref ? {href: remixHref, icon: "autorenew", label: "Remix"}
+        : reelHref && !canManage ? {href: reelHref, icon: "movie", label: "Make a reel"} : null;
+    const hasMenu = canManage || !!(remixHref && reelHref);
 
     const nutritionList = nutrition.length > 0 && (
         <dl className="flex-1 flex gap-2">
@@ -107,6 +114,12 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                             </h1>
                             {recipe.createdByName && (
                                 <p className="mt-1.5 font-body text-sm text-on-surface-variant">by {recipe.createdByName}</p>
+                            )}
+                            {recipe.aiGenerated && (
+                                <p className="mt-1.5 font-body text-sm text-on-surface-variant flex gap-1.5">
+                                    <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">info</span>
+                                    Written by AI. Taste as you go, and check the timings and ingredients.
+                                </p>
                             )}
                             {occasion && <p className="mt-2 font-body text-[15px] text-on-surface-variant">{occasion}</p>}
                             <ul className="mt-3 flex flex-wrap gap-x-2.5 gap-y-2 font-body text-sm font-medium text-on-surface">
@@ -193,49 +206,54 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                     </div>
                 </div>
 
-                <div className="relative z-10 flex gap-2 px-5 py-4 md:px-7 md:pb-7 bg-background md:bg-surface-container shadow-[0_-8px_24px_rgba(24,29,20,0.08)] md:shadow-none empty:hidden">
+                <div className="relative z-10 flex flex-wrap gap-2 px-5 py-4 md:px-7 md:pb-7 bg-background md:bg-surface-container shadow-[0_-8px_24px_rgba(24,29,20,0.08)] md:shadow-none empty:hidden">
                     <AddToPlanButton recipe={recipe} onAdded={onAddedToPlan}/>
-                    {reelHref && !canManage && (
-                        <Link href={reelHref} className="pressable h-12 px-5 flex-1 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface font-body font-semibold flex items-center justify-center gap-2 whitespace-nowrap">
-                            <MenuIcon name="movie"/>
-                            Make a reel
-                        </Link>
-                    )}
-                    {canManage && (
-                        <Menu>
-                            <MenuButton aria-label="More actions" className="pressable w-12 h-12 flex-shrink-0 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface flex items-center justify-center">
-                                <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
-                            </MenuButton>
-                            <MenuItems
-                                transition
-                                anchor={{to: "top end", gap: 8, padding: 16}}
-                                className="z-[70] w-52 origin-bottom-right rounded-2xl bg-surface-container-lowest shadow-[0_12px_40px_rgba(24,29,20,0.2)] p-1.5 text-on-surface focus:outline-none transition duration-200 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
-                            >
-                                {reelHref && (
-                                    <MenuItem>
-                                        <Link href={reelHref} className={menuItemCss}><MenuIcon name="movie"/>Make a reel</Link>
-                                    </MenuItem>
-                                )}
-                                {onEdit && (
-                                    <MenuItem>
-                                        <button type="button" onClick={onEdit} className={menuItemCss}><MenuIcon name="edit"/>Edit</button>
-                                    </MenuItem>
-                                )}
-                                {onTogglePublic && (
-                                    <MenuItem>
-                                        <button type="button" onClick={onTogglePublic} className={menuItemCss}>
-                                            <MenuIcon name={recipe.isPublic ? "lock" : "public"}/>
-                                            {recipe.isPublic ? "Make private" : "Make public"}
-                                        </button>
-                                    </MenuItem>
-                                )}
-                                {onDelete && (
-                                    <MenuItem>
-                                        <button type="button" onClick={onDelete} className={`${menuItemCss} text-error`}><MenuIcon name="delete"/>Delete</button>
-                                    </MenuItem>
-                                )}
-                            </MenuItems>
-                        </Menu>
+                    {/* Kept together, so a narrow bar wraps them as one row under Add to plan */}
+                    {(secondary || hasMenu) && (
+                        <div className={`flex gap-2 ${secondary ? "flex-1" : ""}`}>
+                            {secondary && (
+                                <Link href={secondary.href} className="pressable h-12 px-5 flex-1 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface font-body font-semibold flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <MenuIcon name={secondary.icon}/>
+                                    {secondary.label}
+                                </Link>
+                            )}
+                            {hasMenu && (
+                                <Menu>
+                                    <MenuButton aria-label="More actions" className="pressable w-12 h-12 flex-shrink-0 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface flex items-center justify-center">
+                                        <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                                    </MenuButton>
+                                    <MenuItems
+                                        transition
+                                        anchor={{to: "top end", gap: 8, padding: 16}}
+                                        className="z-[70] w-52 origin-bottom-right rounded-2xl bg-surface-container-lowest shadow-[0_12px_40px_rgba(24,29,20,0.2)] p-1.5 text-on-surface focus:outline-none transition duration-200 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
+                                    >
+                                        {reelHref && (
+                                            <MenuItem>
+                                                <Link href={reelHref} className={menuItemCss}><MenuIcon name="movie"/>Make a reel</Link>
+                                            </MenuItem>
+                                        )}
+                                        {onEdit && (
+                                            <MenuItem>
+                                                <button type="button" onClick={onEdit} className={menuItemCss}><MenuIcon name="edit"/>Edit</button>
+                                            </MenuItem>
+                                        )}
+                                        {onTogglePublic && (
+                                            <MenuItem>
+                                                <button type="button" onClick={onTogglePublic} className={menuItemCss}>
+                                                    <MenuIcon name={recipe.isPublic ? "lock" : "public"}/>
+                                                    {recipe.isPublic ? "Make private" : "Make public"}
+                                                </button>
+                                            </MenuItem>
+                                        )}
+                                        {onDelete && (
+                                            <MenuItem>
+                                                <button type="button" onClick={onDelete} className={`${menuItemCss} text-error`}><MenuIcon name="delete"/>Delete</button>
+                                            </MenuItem>
+                                        )}
+                                    </MenuItems>
+                                </Menu>
+                            )}
+                        </div>
                     )}
                 </div>
             </div>

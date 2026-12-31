@@ -57,7 +57,8 @@ export const uploadImage = async (imageFile: File, userId: string) => {
     return await getDownloadURL(snapshot.ref);
 };
 
-export const addRecipeToFirebase = async (recipe: Recipe, userId: string) => {
+/** Save a new private recipe and return its id. */
+export const addRecipeToFirebase = async (recipe: Recipe, userId: string): Promise<string> => {
     const data: Record<string, unknown> = {
         name: recipe.name,
         mealType: recipe.mealType,
@@ -74,7 +75,8 @@ export const addRecipeToFirebase = async (recipe: Recipe, userId: string) => {
     if (recipe.servings !== undefined) data.servings = recipe.servings;
     if (recipe.imageUrl !== undefined) data.imageUrl = recipe.imageUrl;
     if (recipe.createdByName !== undefined) data.createdByName = recipe.createdByName;
-    await addDoc(collection(db, userRecipeCol(userId)), data);
+    if (recipe.aiGenerated) data.aiGenerated = true;
+    return (await addDoc(collection(db, userRecipeCol(userId)), data)).id;
 };
 
 const buildRecipeData = (recipe: Recipe): Record<string, unknown> => {
@@ -93,6 +95,7 @@ const buildRecipeData = (recipe: Recipe): Record<string, unknown> => {
     if (recipe.cookTime !== undefined) data.cookTime = recipe.cookTime;
     if (recipe.servings !== undefined) data.servings = recipe.servings;
     if (recipe.imageUrl !== undefined) data.imageUrl = recipe.imageUrl;
+    if (recipe.aiGenerated) data.aiGenerated = true;
     return data;
 };
 

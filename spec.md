@@ -33,6 +33,8 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Check nutrition | Compares a recipe's nutrition with what its ingredients add up to in USDA data; in recipe details and both forms |
 | Installable PWA | Manifest + service worker |
 | Responsive layout | Mobile-first, adapts to desktop |
+| AI recipes | Written from a chat or a fridge photo, or by remixing a recipe. Allowlisted people with a confirmed email only; hidden for everyone else |
+| AI dinner ideas | Suggests dinners for empty days, using saved recipes, the plan and a never-suggest list |
 
 ### Planned
 
@@ -78,7 +80,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 
 ### 3.4 Reels
 
-1. "Make a reel" in the recipe details modal (in the "…" menu for people who can edit the recipe) opens `/make-reel?recipe=<id>` (signed-in users, any recipe they can see).
+1. "Make a reel" in the recipe details modal (in the "…" menu for people who can edit the recipe or use AI) opens `/make-reel?recipe=<id>` (signed-in users, any recipe they can see).
 2. Pick a style: Step cards (uses the dish photo), In the pan, or One line.
 3. Check the words. Steps are shortened from the recipe automatically; every line can be edited and any step left out. Step cards accept the creator's own photo or clip per step.
 4. The video is drawn and encoded in the browser (1080×1920, 30 fps, silent, H.264 where available), then saved to that browser's IndexedDB. It is never uploaded.
@@ -96,6 +98,18 @@ Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari
 6. Importing a recipe (from a URL or JSON) opens the check by itself.
 7. Recipes whose numbers fit show a "verified" icon on their card and in the details. It is worked out from the recipe each time and never stored, so it can't go stale.
 8. `/nutrition-check` (in the account menu) checks every recipe the person can see, grouped by result. Owners can apply the USDA numbers to their own recipes there.
+
+### 3.6 AI recipes
+
+Shown only when `GET /api/ai` says the person may use AI. "Create" then opens `/create` instead of `/add-recipe`.
+
+1. **Chat** (`/create/chat`): say what you feel like, get a recipe, ask for changes. The conversation is kept for the browser session.
+2. **Fridge** (`/create/fridge`): take a photo or type ingredients, correct the list, and get up to three dishes. A recipe is written only once a dish is picked; saved recipes open as they are.
+3. **Remix** (`/remix?recipe=<id>`): choose changes for any recipe you can see. The original is never changed.
+4. **Dinner ideas** (`/daily-schedule/ideas`): the planner offers these while a dinner is empty. New dishes are written in full, saved and planned when added.
+5. **Taste** (`/daily-schedule/taste`): foods never to suggest, and what the app has counted from your recipes and plan.
+
+Nothing is saved until the person saves it. AI recipes are private, keep a "Written by AI" note, and can be edited in the recipe form before saving.
 
 ---
 
@@ -118,6 +132,7 @@ In the table below, "an admin" includes the superadmin.
 | `users/{uid}` profile | Owner | Owner |
 | `users/{uid}/recipe` | Owner, or an admin | Owner (`createdBy` must equal owner), or an admin |
 | `users/{uid}/dailySchedule` | Owner | Owner |
+| AI (`/api/ai`) | Emails in `AI_ALLOWED_EMAILS`, once confirmed | — |
 | Shared library recipes | Anyone | The recipe's author (`createdBy`), or an admin |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
 | Reels | Only in the browser that made them, listed for the user who made them | Same |
@@ -178,4 +193,4 @@ In the table below, "an admin" includes the superadmin.
 - Offline editing
 - Notifications or reminders
 - Grocery list generation
-- Pantry / inventory tracking
+- Pantry / inventory tracking (the fridge list is used once and not kept)

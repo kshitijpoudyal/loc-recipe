@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import {doc, setDoc, getDoc} from 'firebase/firestore';
 import {authErrorCode} from "@/app/utils/auth/authErrors";
+import {readTaste, TastePrefs} from "@/lib/ai/taste";
 
 export const saveUserProfile = async (uid: string, displayName: string, email: string) => {
     await setDoc(doc(db, 'users', uid), { displayName, email }, { merge: true });
@@ -114,4 +115,24 @@ export const sendPasswordReset = async (email: string) => {
         }
     }
     await sendPasswordResetEmail(auth, email);
+};
+
+/** AI taste settings live on the profile doc, which only its owner can read. */
+export const fetchTaste = async (uid: string): Promise<TastePrefs> => {
+    const snap = await getDoc(doc(db, 'users', uid));
+    return readTaste(snap.data()?.taste);
+};
+
+export const saveTaste = async (uid: string, taste: TastePrefs) => {
+    await setDoc(doc(db, 'users', uid), {taste}, {merge: true});
+};
+
+/** The never-suggest list, read fresh before each AI request so an avoided food can't slip through. */
+export const fetchNeverList = async (uid: string): Promise<string[]> => {
+    try {
+        return (await fetchTaste(uid)).never;
+    } catch (e) {
+        console.error("Couldn't load the never-suggest list:", e);
+        throw new Error("Couldn’t load the foods you avoid. Check your connection and try again.");
+    }
 };
