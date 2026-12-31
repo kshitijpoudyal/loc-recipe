@@ -23,8 +23,11 @@ const readAnswer = (req: AiRequest, answer: unknown) => {
     }
 };
 
+// Answers before the route's 60 seconds are up, so the person gets a message rather than a dropped request.
+const createClient = () => new Anthropic({timeout: 55_000, maxRetries: 0});
+
 /** Ask Claude for one task and return its checked answer. */
-export async function runAi(req: AiRequest, client = new Anthropic({timeout: 100_000, maxRetries: 1})) {
+export async function runAi(req: AiRequest, client = createClient()) {
     const call = buildCall(req);
     let message: Anthropic.Beta.BetaMessage;
     try {

@@ -5,7 +5,8 @@ import {AiError, runAi} from '@/lib/ai/run';
 import {bearerToken, lookupAccount} from '@/lib/verifyIdToken';
 
 export const runtime = 'nodejs';
-export const maxDuration = 120;
+// The most a Vercel Hobby project allows by default; a longer one fails the deployment.
+export const maxDuration = 60;
 
 const env = () => ({
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
