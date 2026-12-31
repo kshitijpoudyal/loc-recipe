@@ -7,10 +7,10 @@ import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
 import {Alert} from "@/app/components/Alerts";
-import {globalUserId} from "@/app/config/firebase";
+import {globalUserId, isAdminUser} from "@/app/config/firebase";
 import {Recipe} from "@/app/data/DataInterface";
 import {LIBRARY_RECIPES} from "@/app/data/libraryRecipes";
-import {fetchFromUser} from "@/app/utils/firebaseUtils/Recipe";
+import {fetchAuthorCopies, fetchFromUser} from "@/app/utils/firebaseUtils/Recipe";
 import {applyCleanup, CleanupPlan, planCleanup} from "@/app/utils/firebaseUtils/recipeCleanup";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
 
@@ -84,7 +84,8 @@ function PlanCard({plan, checked, onToggle}: {plan: CleanupPlan; checked: boolea
 async function loadPlans(uid: string): Promise<CleanupPlan[]> {
     const library = await fetchFromUser(globalUserId);
     const own = uid === globalUserId ? [] : await fetchFromUser(uid);
-    return planCleanup(library, own, LIBRARY_RECIPES, uid);
+    const authorCopies = isAdminUser(uid) ? await fetchAuthorCopies(library) : [];
+    return planCleanup(library, own, LIBRARY_RECIPES, uid, authorCopies);
 }
 
 export default function DataCleanupPage() {
@@ -137,7 +138,7 @@ export default function DataCleanupPage() {
         setApplying(true);
         setStatus(null);
         try {
-            const count = await applyCleanup(chosen, user.uid);
+            const count = await applyCleanup(chosen);
             setStatus({type: "success", message: `Updated ${count} recipe${count === 1 ? "" : "s"}.`});
             invalidate();
             showPlans(await loadPlans(user.uid));

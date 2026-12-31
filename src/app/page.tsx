@@ -6,7 +6,7 @@ import { MEAL_TYPES } from "@/app/data/ConstData";
 import { useRecipes } from "@/app/components/baseComponents/RecipeProvider";
 import { useAuth } from "@/app/components/baseComponents/AuthProvider";
 import { deleteRecipeFromFirebase, toggleRecipePublic } from "@/app/utils/firebaseUtils/Recipe";
-import { globalUserId } from "@/app/config/firebase";
+import { canManageRecipe, globalUserId } from "@/app/config/firebase";
 import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";
 import EditRecipeModal from "@/app/components/pageComponents/EditRecipe";
 import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
@@ -176,7 +176,7 @@ export default function HomePage() {
     const changeFilter = (value: string | null) => { setIntro(false); setActiveFilter(value); };
     const changeSearch = (value: string) => { setIntro(false); setSearchQuery(value); };
 
-    const isOwner = (recipe: Recipe) => !!(user && recipe.createdBy === user.uid);
+    const canManage = (recipe: Recipe) => canManageRecipe(user?.uid, recipe);
 
     const filterOptions = [
         { value: null, label: 'All', icon: 'grid_view' },
@@ -508,9 +508,9 @@ export default function HomePage() {
                     isOpen={detailOpen}
                     recipe={selectedRecipe}
                     setIsOpenAction={setDetailOpen}
-                    onDelete={isOwner(selectedRecipe) ? () => setConfirmDeleteOpen(true) : undefined}
-                    onEdit={isOwner(selectedRecipe) ? () => { setDetailOpen(false); setEditSession(s => s + 1); setEditOpen(true); } : undefined}
-                    onTogglePublic={isOwner(selectedRecipe) && selectedRecipe.createdBy !== globalUserId ? () => handleTogglePublic(selectedRecipe) : undefined}
+                    onDelete={canManage(selectedRecipe) ? () => setConfirmDeleteOpen(true) : undefined}
+                    onEdit={canManage(selectedRecipe) ? () => { setDetailOpen(false); setEditSession(s => s + 1); setEditOpen(true); } : undefined}
+                    onTogglePublic={canManage(selectedRecipe) && selectedRecipe.createdBy !== globalUserId ? () => handleTogglePublic(selectedRecipe) : undefined}
                 />
             )}
             {selectedRecipe && editSession > 0 && (

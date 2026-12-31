@@ -1,5 +1,5 @@
 import {doc, DocumentData, writeBatch} from "firebase/firestore";
-import {db, globalUserId, userRecipeCol} from "@/app/config/firebase";
+import {db, globalUserId, isAdminUser, userRecipeCol} from "@/app/config/firebase";
 import {Recipe} from "@/app/data/DataInterface";
 import {LIBRARY_RECIPE_NAME} from "@/app/data/libraryRecipes";
 
@@ -50,33 +50,39 @@ export function diffRecipe(current: Recipe, fix: Recipe): DocumentData {
  * Compare the stored recipes with the reviewed fixes.
  * `library` is the raw shared-library collection; `own` is the signed-in
  * user's raw recipe collection (empty for the library account itself).
+ * For an admin, `authorCopies` are the originals of recipes others published.
  */
-export function planCleanup(library: Recipe[], own: Recipe[], fixes: Recipe[], uid: string): CleanupPlan[] {
-    const libraryById = new Map(library.map(r => [r.recipeId!, r]));
-    const ownById = new Map(own.map(r => [r.recipeId!, r]));
+export function planCleanup(library: Recipe[], own: Recipe[], fixes: Recipe[], uid: string, authorCopies: Recipe[] = []): CleanupPlan[] {
+    const byId = (recipes: Recipe[]) => new Map(recipes.map(r => [r.recipeId!, r]));
+    const libraryById = byId(library), ownById = byId(own), authorById = byId(authorCopies);
+    const admin = isAdminUser(uid);
     const plans: CleanupPlan[] = [];
 
     for (const fix of fixes) {
         const id = fix.recipeId!;
         const ownCopy = ownById.get(id);
         const libraryCopy = libraryById.get(id);
-        // The author's own copy is the source of truth when there is one.
-        const current = ownCopy ?? libraryCopy;
+        const authorCopy = authorById.get(id);
+        // The author's own copy is the source of truth when there is one. An admin looks
+        // after the library, so for them that comes before a private copy of theirs.
+        const current = admin ? libraryCopy ?? ownCopy : ownCopy ?? libraryCopy;
         if (!current) continue;
-        const changes = diffRecipe(current, fix);
+
+        // Every stored copy this person may change, by the collection it's in
+        const copies = new Map<string, Recipe>();
+        if (ownCopy && ownCopy.createdBy === uid) copies.set(uid, ownCopy);
+        if (admin && authorCopy) copies.set(authorCopy.createdBy!, authorCopy);
+        if (libraryCopy && (admin || libraryCopy.createdBy === uid)) copies.set(globalUserId, libraryCopy);
+
+        const compared = copies.size > 0 ? [...copies.values()] : [current];
+        const changes: DocumentData = Object.assign({}, ...compared.map(copy => diffRecipe(copy, fix)));
         if (Object.keys(changes).length === 0) continue;
 
-        const targets: string[] = [];
-        if (current.createdBy === uid) {
-            if (ownCopy) targets.push(uid);
-            if (libraryCopy && uid !== globalUserId) targets.push(globalUserId);
-            if (!ownCopy && libraryCopy && uid === globalUserId) targets.push(globalUserId);
-        }
-        const blockedReason = targets.length > 0 ? null
+        const blockedReason = copies.size > 0 ? null
             : current.createdBy === globalUserId
-                ? "Sign in as the library account to apply this."
-                : `Sign in as the recipe's author${current.createdByName ? ` (${current.createdByName})` : ""} to apply this.`;
-        plans.push({recipeId: id, name: fix.name, current, changes, targets, blockedReason});
+                ? "Sign in as an admin to apply this."
+                : `Sign in as an admin or the recipe's author${current.createdByName ? ` (${current.createdByName})` : ""} to apply this.`;
+        plans.push({recipeId: id, name: fix.name, current, changes, targets: [...copies.keys()], blockedReason});
     }
     return plans;
 }
@@ -85,11 +91,11 @@ export function planCleanup(library: Recipe[], own: Recipe[], fixes: Recipe[], u
  * Write the planned changes in one batch: the owner's document, plus the
  * shared-library copy of an author's published recipe. All or nothing.
  */
-export async function applyCleanup(plans: CleanupPlan[], uid: string): Promise<number> {
+export async function applyCleanup(plans: CleanupPlan[]): Promise<number> {
     const batch = writeBatch(db);
     let count = 0;
     for (const plan of plans) {
-        if (plan.blockedReason || plan.current.createdBy !== uid) continue;
+        if (plan.blockedReason) continue;
         for (const owner of plan.targets) {
             batch.update(doc(db, userRecipeCol(owner), plan.recipeId), plan.changes);
         }
