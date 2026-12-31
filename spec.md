@@ -117,17 +117,19 @@ Nothing is saved until the person saves it. AI recipes are private, keep a "Writ
 
 Enforced by `firestore.rules` and `storage.rules`.
 
+Admins are the library account and `admin@recipe.kshitijstudio.com`, listed by user ID in `firestore.rules` and `src/app/config/firebase.ts`. They can manage every recipe but not other people's profiles or meal plans, and can't change who wrote a recipe.
+
 | Data | Read | Write |
 |---|---|---|
 | `users/{uid}` profile | Owner | Owner |
-| `users/{uid}/recipe` | Owner | Owner (`createdBy` must equal owner) |
+| `users/{uid}/recipe` | Owner, or an admin | Owner (`createdBy` must equal owner), or an admin |
 | `users/{uid}/dailySchedule` | Owner | Owner |
 | AI (`/api/ai`) | Emails in `AI_ALLOWED_EMAILS`, once confirmed | — |
-| Shared library recipes | Anyone | The recipe's author (`createdBy`), or the library account |
+| Shared library recipes | Anyone | The recipe's author (`createdBy`), or an admin |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
 | Reels | Only in the browser that made them, listed for the user who made them | Same |
 | `/mock-data` page | Library account only | — |
-| `/data-cleanup` page | Signed-in users; each sees only the fixes for recipes they own | Applies reviewed fixes from `libraryRecipes.ts` after a JSON backup |
+| `/data-cleanup` page | Signed-in users; each can apply only the fixes for recipes they own; admins can apply all | Applies reviewed fixes from `libraryRecipes.ts` after a JSON backup |
 
 ---
 

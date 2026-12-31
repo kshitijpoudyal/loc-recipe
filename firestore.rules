@@ -15,7 +15,10 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isUser(uid) { return signedIn() && request.auth.uid == uid; }
     function globalUid() { return 'fYuhY5ZiduetO4dt73VU1RElYiV2'; }
-    function isGlobalAdmin() { return isUser(globalUid()); }
+    // admin@recipe.kshitijstudio.com. By ID, not email: the address isn't verified.
+    // Keep in step with adminUserIds in src/app/config/firebase.ts.
+    function isAdmin() { return isUser(globalUid()) || isUser('QNHVaWvVBSYQ6wRe0BeQZOIypE92'); }
+    function keepsAuthor() { return request.resource.data.createdBy == resource.data.createdBy; }
 
     match /users/{uid} {
       allow read, write: if isUser(uid);
@@ -37,7 +40,7 @@ service cloud.firestore {
         allow delete: if isUser(uid);
 
         // Shared library: authors may publish, update and unpublish only their
-        // own copies; the library account can manage everything.
+        // own copies.
         allow create: if uid == globalUid() && signedIn()
                       && request.resource.data.createdBy == request.auth.uid;
         allow update: if uid == globalUid() && signedIn()
@@ -45,7 +48,10 @@ service cloud.firestore {
                       && request.resource.data.createdBy == request.auth.uid;
         allow delete: if uid == globalUid() && signedIn()
                       && resource.data.createdBy == request.auth.uid;
-        allow write: if uid == globalUid() && isGlobalAdmin();
+
+        // Admins manage every recipe, but can't change who wrote one.
+        allow read, create, delete: if isAdmin();
+        allow update: if isAdmin() && keepsAuthor();
       }
     }
   }

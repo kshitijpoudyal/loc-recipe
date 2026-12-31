@@ -1,5 +1,5 @@
-import {addDoc, collection, deleteDoc, doc, getDocs, setDoc, updateDoc, writeBatch} from "firebase/firestore";
-import {db, globalUserId, storage, userRecipeCol} from "@/app/config/firebase";
+import {addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch} from "firebase/firestore";
+import {db, globalUserId, isAdminUser, storage, userRecipeCol} from "@/app/config/firebase";
 import {getDownloadURL, ref, uploadBytes} from "firebase/storage";
 import {Recipe} from "@/app/data/DataInterface";
 
@@ -7,6 +7,14 @@ import {Recipe} from "@/app/data/DataInterface";
 export const fetchFromUser = async (userId: string): Promise<Recipe[]> => {
     const snapshot = await getDocs(collection(db, userRecipeCol(userId)));
     return snapshot.docs.map(d => ({recipeId: d.id, ...d.data()})) as Recipe[];
+};
+
+/** The author's own copy of each recipe someone else published. Only admins may read these. */
+export const fetchAuthorCopies = async (library: Recipe[]): Promise<Recipe[]> => {
+    const snapshots = await Promise.all(library
+        .filter(r => r.createdBy && r.createdBy !== globalUserId)
+        .map(r => getDoc(doc(db, userRecipeCol(r.createdBy!), r.recipeId!))));
+    return snapshots.filter(s => s.exists()).map(s => ({recipeId: s.id, ...s.data()})) as Recipe[];
 };
 
 // Recipes authored by the global account are shown without an author
@@ -19,7 +27,11 @@ export const fetchAllRecipes = async (userId?: string): Promise<Recipe[]> => {
     const userRecipes = await fetchFromUser(userId);
     // Merge: user's own copy takes precedence over global (same recipeId)
     const map = new Map(globalRecipes.map(r => [r.recipeId!, r]));
-    for (const r of userRecipes) map.set(r.recipeId!, r);
+    for (const r of userRecipes) {
+        // An admin manages the library itself, so an old private copy mustn't hide the real one
+        if (isAdminUser(userId) && map.has(r.recipeId!)) continue;
+        map.set(r.recipeId!, r);
+    }
     return Array.from(map.values()).map(hideGlobalAuthor);
 };
 
@@ -92,7 +104,8 @@ export const updateRecipeInFirebase = async (recipeId: string, recipe: Recipe) =
     const data = buildRecipeData(recipe);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await updateDoc(doc(db, userRecipeCol(ownerId), recipeId), data as any);
-    if (recipe.isPublic) {
+    // The library account's recipes are already in the library: rewriting them would drop their dates
+    if (recipe.isPublic && ownerId !== globalUserId) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await setDoc(doc(db, userRecipeCol(globalUserId), recipeId), data as any);
     }
