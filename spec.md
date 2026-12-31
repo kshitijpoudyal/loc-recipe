@@ -25,7 +25,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Edit and delete own recipes | Owner only |
 | Publish / unpublish a recipe | Copies the recipe into the shared library |
 | Browse, search and filter recipes | Home page; filter by meal type or "my recipes" |
-| Recipe details | Modal with ingredients, steps, nutrition, image |
+| Recipe details | Modal with ingredients, steps, nutrition, image. Two columns on larger screens, a fixed action bar on phones; reel, edit, visibility and delete are in its "…" menu |
 | Weekly meal schedule | Per user; current weekday selected by default |
 | Assign recipes to a day + meal slot | Picker with search and filters; deselect to remove. Recipes without a meal type always show |
 | Add to plan from a recipe | Day + meal picker in the recipe details modal; appends to the slot |
@@ -78,7 +78,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 
 ### 3.4 Reels
 
-1. "Make a reel" in the recipe details modal opens `/make-reel?recipe=<id>` (signed-in users, any recipe they can see).
+1. "Make a reel" in the recipe details modal (in the "…" menu for people who can edit the recipe) opens `/make-reel?recipe=<id>` (signed-in users, any recipe they can see).
 2. Pick a style: Step cards (uses the dish photo), In the pan, or One line.
 3. Check the words. Steps are shortened from the recipe automatically; every line can be edited and any step left out. Step cards accept the creator's own photo or clip per step.
 4. The video is drawn and encoded in the browser (1080×1920, 30 fps, silent, H.264 where available), then saved to that browser's IndexedDB. It is never uploaded.

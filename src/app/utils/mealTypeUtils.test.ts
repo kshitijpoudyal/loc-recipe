@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {hasNoMealType, mealTypeLabel, normalizeMealTypes} from "./mealTypeUtils";
+import {describeOccasion, hasNoMealType, mealTypeLabel, normalizeMealTypes} from "./mealTypeUtils";
 
 describe("normalizeMealTypes", () => {
     it("keeps valid slots, ignoring case and whitespace, in slot order", () => {
@@ -43,5 +43,17 @@ describe("hasNoMealType", () => {
 describe("mealTypeLabel", () => {
     it("capitalises", () => {
         expect(mealTypeLabel("dinner")).toBe("Dinner");
+    });
+});
+
+describe("describeOccasion", () => {
+    it("joins meals and people into one line", () => {
+        expect(describeOccasion(["lunch", "dinner"], ["adult", "kids"])).toBe("Lunch and dinner, for adults and kids");
+    });
+
+    it("works with only one of them, or neither", () => {
+        expect(describeOccasion(["Breakfast"])).toBe("Breakfast");
+        expect(describeOccasion([], ["kids"])).toBe("For kids");
+        expect(describeOccasion()).toBe("");
     });
 });
