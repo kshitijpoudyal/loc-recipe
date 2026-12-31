@@ -11,6 +11,7 @@ import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";
 import EditRecipeModal from "@/app/components/pageComponents/EditRecipe";
 import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
 import { FloatingAlert } from "@/app/components/Alerts";
+import NutritionBadge from "@/app/components/NutritionBadge";
 import RecipeImage from "@/app/components/baseComponents/RecipeImage";
 import SlidingIndicator from "@/app/components/baseComponents/SlidingIndicator";
 import Sheet, { SheetDragArea } from "@/app/components/baseComponents/Sheet";
@@ -81,7 +82,10 @@ function RecipeTile({ recipe, onOpen }: { recipe: Recipe; onOpen: () => void }) 
             <div className="pt-4 px-1">
                 <h3 className="font-headline text-xl font-bold text-on-surface leading-snug line-clamp-2">{recipe.name}</h3>
                 <div className="mt-1.5 flex items-center justify-between gap-3">
-                    <RecipeMeta recipe={recipe}/>
+                    <span className="flex items-center gap-4">
+                        <RecipeMeta recipe={recipe}/>
+                        <NutritionBadge recipe={recipe}/>
+                    </span>
                     {recipe.createdByName && (
                         <span className="font-label text-[13px] text-on-surface-variant/80 truncate max-w-[40%]">
                             by {recipe.createdByName}

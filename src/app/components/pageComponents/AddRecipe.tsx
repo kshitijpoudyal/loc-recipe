@@ -1,6 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
+import NutritionCheck from "@/app/components/NutritionCheck";
 import RecipeImage from "@/app/components/baseComponents/RecipeImage";
 import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
@@ -56,6 +57,8 @@ export default function AddRecipeComponent() {
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [importedImageUrl, setImportedImageUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    // Every import opens the nutrition check, so wrong numbers are seen before saving
+    const [importCount, setImportCount] = useState(0);
     const [importUrl, setImportUrl] = useState('');
     const [importLoading, setImportLoading] = useState(false);
     const [importStatus, setImportStatus] = useState<{type: 'success' | 'error'; message: string} | null>(null);
@@ -126,6 +129,7 @@ export default function AddRecipeComponent() {
         setImportedImageUrl(null);
         setImportUrl('');
         setImportStatus(null);
+        setImportCount(0);
     };
 
     const prefillForm = (data: {
@@ -134,6 +138,7 @@ export default function AddRecipeComponent() {
         nutrition?: {calories?: number; protein?: number; carbohydrates?: number; fats?: number; fiber?: number};
         imageUrl?: string;
     }) => {
+        setImportCount(n => n + 1);
         if (data.name) setName(data.name);
         if (data.prepTime) setPrepTime(data.prepTime);
         if (data.cookTime) setCookTime(data.cookTime);
@@ -201,6 +206,29 @@ export default function AddRecipeComponent() {
             setJsonStatus({type: 'error', message: 'Invalid JSON'});
         }
     };
+
+    // What the form would save, for checking against USDA values as you type
+    const nutritionCheck = (
+        <NutritionCheck
+            className="mt-4"
+            openSignal={importCount}
+            recipe={{
+                ingredients: rowsToIngredients(ingredientRows),
+                servings: Number(servings) || undefined,
+                nutrition: {
+                    calories: Number(calories) || 0, protein: Number(protein) || 0,
+                    carbohydrates: Number(carbohydrates) || 0, fats: Number(fats) || 0, fiber: Number(fiber) || 0,
+                },
+            }}
+            onApply={n => {
+                setCalories(String(n.calories ?? ''));
+                setProtein(String(n.protein ?? ''));
+                setCarbohydrates(String(n.carbohydrates ?? ''));
+                setFats(String(n.fats ?? ''));
+                setFiber(String(n.fiber ?? ''));
+            }}
+        />
+    );
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -487,6 +515,7 @@ export default function AddRecipeComponent() {
                             </div>
                         ))}
                     </div>
+                    {nutritionCheck}
                 </section>
 
                 {/* 6. Ingredients */}
@@ -771,6 +800,7 @@ export default function AddRecipeComponent() {
                                     </div>
                                 ))}
                             </div>
+                            {nutritionCheck}
                         </div>
                     </div>
 

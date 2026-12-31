@@ -28,6 +28,7 @@ Open http://localhost:3000.
 | `npm start`     | Serve the production build                    |
 | `npm run lint`  | ESLint (flat config in `eslint.config.mjs`)   |
 | `npm test`      | Unit tests with Vitest                        |
+| `npm run import-usda` | Rebuild the USDA food table (`public/usda/foods.json`) |
 
 ## Project layout
 
@@ -35,6 +36,7 @@ Open http://localhost:3000.
 src/app/                 pages, components, Firebase helpers (see data-structure.md)
 src/app/api/import-recipe  server route that imports a recipe from a URL
 src/lib/importRecipe/    importer parsing helpers and safe fetching
+src/lib/nutrition/         nutrition check: matches ingredients to USDA foods and compares
 src/app/api/recipe-photo   passes the app's own photos through for the reel maker
 src/lib/reels/             reel maker: script, drawing styles, video export, local storage
 firestore.rules          Firestore security rules
