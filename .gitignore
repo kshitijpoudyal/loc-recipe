@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# animation skills: Python cache and render scratch
+.claude/skills/**/__pycache__/
+.work/
+*.snaps/
