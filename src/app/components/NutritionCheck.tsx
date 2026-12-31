@@ -5,6 +5,7 @@ import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
 import {Recipe} from "@/app/data/DataInterface";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
+import {prefersReducedMotion} from "@/app/utils/spring";
 import {useFoodIndex} from "@/app/utils/useFoodIndex";
 import {checkNutrition, NutrientCheck, NutritionReport, toStoredNutrition} from "@/lib/nutrition/validate";
 import {NutrientKey} from "@/lib/nutrition/types";
@@ -37,12 +38,14 @@ interface NutritionCheckProps {
     /** Forms pass this to offer filling in the estimate. */
     onApply?: (nutrition: NonNullable<Recipe["nutrition"]>) => void;
     className?: string;
+    /** The recipe's own numbers. Given these, the button shrinks to sit at the end of their row. */
+    children?: React.ReactNode;
     /** Opens the check when it goes up, such as after an import. Back to 0 closes it. */
     openSignal?: number;
 }
 
 /** Compares a recipe's nutrition with what its ingredients add up to in USDA data. */
-export default function NutritionCheck({recipe, onApply, className = "", openSignal = 0}: NutritionCheckProps) {
+export default function NutritionCheck({recipe, onApply, className = "", children, openSignal = 0}: NutritionCheckProps) {
     const [open, setOpen] = useState(false);
     const [seenSignal, setSeenSignal] = useState(openSignal);
     if (openSignal !== seenSignal) {
@@ -57,13 +60,41 @@ export default function NutritionCheck({recipe, onApply, className = "", openSig
     const top = report && headline(report);
     const unknown = report?.lines.filter(l => l.status === "unknown") ?? [];
 
+    const buttonLabel = open ? "Hide nutrition check" : checked ? "Nutrition checked" : "Check nutrition";
+    const icon = loading ? <Spinner/> : (
+        <span className="material-symbols-outlined text-[18px] text-primary" style={checked ? {fontVariationSettings: "'FILL' 1"} : undefined} aria-hidden="true">{checked ? "verified" : "fact_check"}</span>
+    );
+
+    // In recipe details the result opens below the fold, behind the action bar
+    const revealResult = (e: React.AnimationEvent<HTMLDivElement>) => {
+        if (!children || !open || e.animationName !== "expand") return;
+        // Not scrollIntoView: it also scrolls the sheet itself, which clips its overflow
+        let scroller = e.currentTarget.parentElement;
+        while (scroller && !(getComputedStyle(scroller).overflowY === "auto" && scroller.clientHeight > 0)) scroller = scroller.parentElement;
+        scroller?.scrollBy({
+            top: e.currentTarget.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 64, // clear of the close button
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
+    };
+
     return (
-        <div className={className}>
-            <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-                className="pressable h-10 px-4 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-body text-sm font-semibold inline-flex items-center gap-1.5">
-                {loading ? <Spinner/> : <span className="material-symbols-outlined text-[18px] text-primary" style={checked ? {fontVariationSettings: "'FILL' 1"} : undefined} aria-hidden="true">{checked ? "verified" : "fact_check"}</span>}
-                {open ? "Hide nutrition check" : checked ? "Nutrition checked" : "Check nutrition"}
-            </button>
+        <div className={className} onAnimationEnd={revealResult}>
+            {children ? (
+                <div className="flex items-center gap-2">
+                    {children}
+                    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={buttonLabel}
+                        className="pressable min-w-12 min-h-11 rounded-xl text-primary font-label text-[13px] leading-tight font-semibold flex flex-col items-center justify-center gap-0.5">
+                        {icon}
+                        {open ? "Hide" : checked ? "Checked" : "Check"}
+                    </button>
+                </div>
+            ) : (
+                <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+                    className="pressable h-10 px-4 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-body text-sm font-semibold inline-flex items-center gap-1.5">
+                    {icon}
+                    {buttonLabel}
+                </button>
+            )}
             {open && failed && <p role="alert" className="mt-2 font-body text-sm text-error">Couldn’t load the USDA data. Check your connection, then close and open this again.</p>}
 
             <Presence show={open && !!report}>

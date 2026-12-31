@@ -48,3 +48,13 @@ export function mealTypeLabel(mealType: string): string {
 
 export const MEAL_TYPE_REQUIRED_MESSAGE =
     "Please choose at least one meal type (breakfast, lunch or dinner) so the recipe can be added to your plan.";
+
+const AGE_GROUP_NAMES: Record<string, string> = {adult: "adults", adults: "adults", kid: "kids", kids: "kids"};
+
+/** "Lunch and dinner, for adults and kids". Empty when the recipe has neither. */
+export function describeOccasion(mealType?: string[], ageGroup?: string[]): string {
+    const list = (values: string[] = []) => new Intl.ListFormat("en").format(values.map(v => v.trim().toLowerCase()).filter(Boolean));
+    const meals = list(mealType);
+    const people = list(ageGroup?.map(a => AGE_GROUP_NAMES[a.trim().toLowerCase()] ?? a));
+    return mealTypeLabel([meals, people && `for ${people}`].filter(Boolean).join(", "));
+}
