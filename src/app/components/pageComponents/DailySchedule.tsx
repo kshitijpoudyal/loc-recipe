@@ -9,6 +9,8 @@ import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {AssignRecipeToWeekDay, AssignRecipeToWeekDayProps} from "@/app/components/AssignRecipeToWeekDay";
 import RecipeDetailsTemplate from "@/app/components/RecipeDetailsTemplate";
+import {useAiAccess} from "@/lib/ai/client";
+import {dayPhrase} from "@/lib/ai/taste";
 import {FloatingAlert} from "@/app/components/Alerts";
 
 const DAY_SHORT: Record<string, string> = {
@@ -22,6 +24,8 @@ const MEAL_ICONS: Record<string, string> = {
     dinner: 'dinner_dining',
 };
 
+const GAP_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Evaluated per mount on the client — a module-level constant would go stale past midnight
@@ -29,8 +33,9 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const getToday = () => new Date().toLocaleDateString('en-US', {weekday: 'long'}).toLowerCase();
 
 export default function DailyScheduleComponent() {
-    const {recipes: allRecipe} = useRecipes();
+    const {recipes: allRecipe, loading: recipesLoading} = useRecipes();
     const {user} = useAuth();
+    const {access: aiAccess} = useAiAccess(user);
     const [TODAY] = useState(getToday);
     const [recipesMap, setRecipesMap] = useState<Record<string, Record<MealType, Recipe[]>>>({});
     const [selectedDay, setSelectedDay] = useState<string>(TODAY);
@@ -282,6 +287,25 @@ export default function DailyScheduleComponent() {
         );
     }
 
+    // Offers AI ideas while any dinner this week is empty
+    function renderDinnerGaps(className: string) {
+        const gaps = WEEK_DAYS.map(d => d.value).filter(d => !recipesMap[d]?.dinner?.length);
+        if (aiAccess !== "ready" || recipesLoading || error || !gaps.length) return null;
+        return (
+            <Link href="/daily-schedule/ideas" className={`fade-in pressable rounded-3xl bg-primary-fixed text-on-primary-fixed p-4 pl-5 flex items-center gap-4 ${className}`}>
+                <span className="flex-1 min-w-0">
+                    <span className="block font-headline text-lg font-bold leading-snug">
+                        {gaps.length === 7 ? "No dinners planned yet" : gaps.length === 1 ? "One dinner is still empty" : `${GAP_WORDS[gaps.length]} dinners are still empty`}
+                    </span>
+                    <span className="block font-body text-sm">See ideas for {gaps.length === 7 ? "the whole week" : dayPhrase(gaps)}</span>
+                </span>
+                <span className="w-11 h-11 flex-shrink-0 rounded-full bg-primary text-on-primary flex items-center justify-center">
+                    <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                </span>
+            </Link>
+        );
+    }
+
     // Stable-size day picker: the selected day fills a circle rather than growing, so nothing shifts
     function renderDayPicker() {
         return (
@@ -421,6 +445,7 @@ export default function DailyScheduleComponent() {
                     </header>
 
                     {renderDayPicker()}
+                    {renderDinnerGaps("mb-6")}
 
                     {/* Vertical meal list for selected day */}
                     {WEEK_DAYS.filter(d => d.value === selectedDay).map(day => (
@@ -440,6 +465,7 @@ export default function DailyScheduleComponent() {
                     </header>
 
                     {renderDayPicker()}
+                    {renderDinnerGaps("mb-6")}
 
                     {/* 3-column meal grid — same cards as desktop */}
                     {WEEK_DAYS.filter(d => d.value === selectedDay).map(day => (
@@ -468,6 +494,8 @@ export default function DailyScheduleComponent() {
                             <span className="font-label text-sm font-semibold text-primary mb-1 block">Week of {weekLabel}</span>
                             <h1 className="font-headline text-5xl font-bold">This Week&apos;s Menu</h1>
                         </header>
+
+                        {renderDinnerGaps("mb-8 max-w-xl")}
 
                         <div className="grid grid-cols-7 gap-4">
                             {WEEK_DAYS.map((day, i) => {

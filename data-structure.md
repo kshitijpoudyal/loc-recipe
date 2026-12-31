@@ -49,6 +49,7 @@ interface Recipe {
   createdAt?: Date;
   createdBy?: string;         // author uid (required by the rules)
   createdByName?: string;     // author display name, shown on cards
+  aiGenerated?: boolean;      // written by AI; the details view says so
 }
 ```
 
@@ -166,7 +167,29 @@ interface DailySchedule {
 
 ---
 
-## 7. Reels
+## 7. AI
+
+`src/lib/ai/types.ts` lists the tasks `POST /api/ai` runs (`chat`, `fridge-scan`,
+`fridge-dishes`, `remix`, `week`) with their input and output. `GET /api/ai`
+returns whether the signed-in person may use AI: `ready`, `verify` or `off`.
+
+Taste settings are stored on the profile document, `users/{uid}.taste`:
+
+```typescript
+interface TastePrefs {
+  never: string[];      // foods AI must never suggest; sent with every request
+  dismissed: string[];  // ids of facts the person removed
+  learning: boolean;    // false: ideas ignore the person's recipes and plan
+}
+```
+
+The facts themselves are not stored. `src/lib/ai/taste.ts` counts them on the
+device from the person's recipes and plan each time.
+
+AI recipes are ordinary private recipes once saved. Fridge photos are shrunk on
+the device, sent to Claude and not stored by the app.
+
+## 8. Reels
 
 Reels aren't in Firebase. `src/lib/reels/reelStore.ts` keeps them in IndexedDB (`lochus-kitchen-reels`, store `reels`, index `uid`):
 

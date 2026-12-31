@@ -1,11 +1,17 @@
 import {firebaseConfig} from '@/app/config/firebaseConfig';
 
+export interface Account {
+    uid: string;
+    email?: string;
+    emailVerified?: boolean;
+}
+
 /**
  * Verify a Firebase Auth ID token server-side without firebase-admin, using
  * the Identity Toolkit lookup endpoint (it rejects expired or forged tokens).
- * Returns the user's uid, or null if the token is not valid.
+ * Returns the account it belongs to, or null if the token is not valid.
  */
-export async function verifyIdToken(idToken: string | null | undefined): Promise<string | null> {
+export async function lookupAccount(idToken: string | null | undefined): Promise<Account | null> {
     if (!idToken) return null;
     try {
         const res = await fetch(
@@ -18,11 +24,17 @@ export async function verifyIdToken(idToken: string | null | undefined): Promise
             },
         );
         if (!res.ok) return null;
-        const data = await res.json() as {users?: {localId?: string}[]};
-        return data.users?.[0]?.localId ?? null;
+        const data = await res.json() as {users?: {localId?: string; email?: string; emailVerified?: boolean}[]};
+        const user = data.users?.[0];
+        return user?.localId ? {uid: user.localId, email: user.email, emailVerified: user.emailVerified} : null;
     } catch {
         return null;
     }
+}
+
+/** The uid a valid ID token belongs to, or null. */
+export async function verifyIdToken(idToken: string | null | undefined): Promise<string | null> {
+    return (await lookupAccount(idToken))?.uid ?? null;
 }
 
 export function bearerToken(req: Request): string | null {

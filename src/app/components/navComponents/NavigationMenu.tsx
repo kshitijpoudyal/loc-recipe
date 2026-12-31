@@ -6,6 +6,7 @@ import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {signOut} from "firebase/auth";
+import {useAiAccess} from "@/lib/ai/client";
 import {auth} from "@/app/config/firebase";
 import UserIcon from "@/app/components/baseComponents/UserIcon";
 import {usePWAInstall} from "@/app/components/baseComponents/PWAInstallProvider";
@@ -32,6 +33,7 @@ export default function NavigationMenu() {
     const [photoError, setPhotoError] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const {user} = useAuth();
+    const {access: aiAccess} = useAiAccess(user);
     const {canInstall, isInstalled, isIOS, installApp} = usePWAInstall();
     const router = useRouter();
     const pathname = usePathname();
@@ -52,7 +54,11 @@ export default function NavigationMenu() {
     const navLinks = [
         {href: "/", label: "Recipes", icon: "menu_book"},
         {href: "/daily-schedule", label: "Planner", icon: "calendar_month", authOnly: true},
-        {href: "/add-recipe", label: "Create", icon: "add_circle", authOnly: true},
+        {
+            // With AI on, Create offers ways to get a recipe written; otherwise it is the recipe form
+            href: aiAccess === "ready" || aiAccess === "verify" ? "/create" : "/add-recipe",
+            label: "Create", icon: "add_circle", authOnly: true, also: ["/create", "/add-recipe", "/remix"],
+        },
         {href: "/login", label: "Sign In", icon: "account_circle", guestOnly: true},
     ].filter((item) => {
         if (item.authOnly) return !!user;
@@ -82,9 +88,9 @@ export default function NavigationMenu() {
         }
     };
 
-    const isActive = (href: string) =>
-        href === "/" ? pathname === "/" : href === "/login" ? isAuthPage : pathname.startsWith(href);
-    const activeHref = navLinks.find(item => isActive(item.href))?.href ?? null;
+    const isActive = ({href, also}: {href: string; also?: string[]}) =>
+        href === "/" ? pathname === "/" : href === "/login" ? isAuthPage : (also ?? [href]).some(h => pathname.startsWith(h));
+    const activeHref = navLinks.find(isActive)?.href ?? null;
 
     return (
         <>
@@ -104,10 +110,10 @@ export default function NavigationMenu() {
                     <nav aria-label="Main" className="relative hidden md:flex items-center gap-1">
                         <SlidingIndicator activeKey={activeHref} className="rounded-full bg-primary/10"/>
                         {navLinks.map((item) => {
-                            const active = isActive(item.href);
+                            const active = isActive(item);
                             return (
                                 <Link
-                                    key={item.href}
+                                    key={item.label}
                                     href={item.href}
                                     aria-current={active ? "page" : undefined}
                                     data-active={active}
@@ -196,10 +202,10 @@ export default function NavigationMenu() {
                 <div className="relative h-[4.25rem] flex items-stretch justify-around px-2">
                     <SlidingIndicator activeKey={activeHref} className="rounded-full bg-primary/10"/>
                     {navLinks.map((item) => {
-                        const active = isActive(item.href);
+                        const active = isActive(item);
                         return (
                             <Link
-                                key={item.href}
+                                key={item.label}
                                 href={item.href}
                                 aria-current={active ? "page" : undefined}
                                 className={`pressable flex-1 flex flex-col items-center justify-center gap-0.5 ${

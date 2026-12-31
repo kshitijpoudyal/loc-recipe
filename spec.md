@@ -32,6 +32,8 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Make a reel | Turns a recipe into a 9:16 video in one of three styles; made and kept on the device |
 | Installable PWA | Manifest + service worker |
 | Responsive layout | Mobile-first, adapts to desktop |
+| AI recipes | Written from a chat or a fridge photo, or by remixing a recipe. Allowlisted people with a confirmed email only; hidden for everyone else |
+| AI dinner ideas | Suggests dinners for empty days, using saved recipes, the plan and a never-suggest list |
 
 ### Planned
 
@@ -85,6 +87,18 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 
 Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari 16.4+, Chrome 94+ or desktop Firefox 130+.
 
+### 3.5 AI recipes
+
+Shown only when `GET /api/ai` says the person may use AI. "Create" then opens `/create` instead of `/add-recipe`.
+
+1. **Chat** (`/create/chat`): say what you feel like, get a recipe, ask for changes. The conversation is kept for the browser session.
+2. **Fridge** (`/create/fridge`): take a photo or type ingredients, correct the list, and get up to three dishes. A recipe is written only once a dish is picked; saved recipes open as they are.
+3. **Remix** (`/remix?recipe=<id>`): choose changes for any recipe you can see. The original is never changed.
+4. **Dinner ideas** (`/daily-schedule/ideas`): the planner offers these while a dinner is empty. New dishes are written in full, saved and planned when added.
+5. **Taste** (`/daily-schedule/taste`): foods never to suggest, and what the app has counted from your recipes and plan.
+
+Nothing is saved until the person saves it. AI recipes are private, keep a "Written by AI" note, and can be edited in the recipe form before saving.
+
 ---
 
 ## 4. Access Rules
@@ -96,6 +110,7 @@ Enforced by `firestore.rules` and `storage.rules`.
 | `users/{uid}` profile | Owner | Owner |
 | `users/{uid}/recipe` | Owner | Owner (`createdBy` must equal owner) |
 | `users/{uid}/dailySchedule` | Owner | Owner |
+| AI (`/api/ai`) | Emails in `AI_ALLOWED_EMAILS`, once confirmed | — |
 | Shared library recipes | Anyone | The recipe's author (`createdBy`), or the library account |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
 | Reels | Only in the browser that made them, listed for the user who made them | Same |
@@ -156,4 +171,4 @@ Enforced by `firestore.rules` and `storage.rules`.
 - Offline editing
 - Notifications or reminders
 - Grocery list generation
-- Pantry / inventory tracking
+- Pantry / inventory tracking (the fridge list is used once and not kept)

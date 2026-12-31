@@ -10,7 +10,8 @@ import {Recipe} from "@/app/data/DataInterface";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
 import {getUserDisplayName} from "@/app/utils/firebaseUtils/User";
-import {rowsToIngredients} from "@/app/utils/ingredientUtils";
+import {takeDraft} from "@/lib/ai/client";
+import {joinAmount, rowsToIngredients} from "@/app/utils/ingredientUtils";
 import {MEAL_TYPE_REQUIRED_MESSAGE, mealTypeLabel, normalizeMealTypes} from "@/app/utils/mealTypeUtils";
 import ConfirmDialog from "@/app/components/baseComponents/ConfirmDialog";
 
@@ -55,6 +56,7 @@ export default function AddRecipeComponent() {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [importedImageUrl, setImportedImageUrl] = useState<string | null>(null);
+    const [aiGenerated, setAiGenerated] = useState(false);
     const [loading, setLoading] = useState(false);
     const [importUrl, setImportUrl] = useState('');
     const [importLoading, setImportLoading] = useState(false);
@@ -126,6 +128,7 @@ export default function AddRecipeComponent() {
         setImportedImageUrl(null);
         setImportUrl('');
         setImportStatus(null);
+        setAiGenerated(false);
     };
 
     const prefillForm = (data: {
@@ -155,6 +158,15 @@ export default function AddRecipeComponent() {
         }
     };
 
+    // An AI recipe sent here by "Edit before saving"
+    useEffect(() => {
+        const draft = takeDraft();
+        if (!draft) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the draft lives in browser storage
+        prefillForm({...draft, ingredients: draft.ingredients.map(i => ({qty: joinAmount(i), name: i.name}))});
+        setAiGenerated(true);
+    }, []);
+
     const handleImport = async () => {
         if (!importUrl.trim()) return;
         setImportLoading(true);
@@ -175,6 +187,7 @@ export default function AddRecipeComponent() {
                 return;
             }
             prefillForm(data);
+            setAiGenerated(false);
             const domain = new URL(importUrl.trim()).hostname.replace('www.', '');
             setImportStatus({type: 'success', message: `Imported from ${domain} — review and publish`});
         } catch {
@@ -236,6 +249,7 @@ export default function AddRecipeComponent() {
                     fats: fats ? parseFloat(fats) : 0,
                     fiber: fiber ? parseFloat(fiber) : 0,
                 },
+                aiGenerated,
             };
 
             if (imageFile) {

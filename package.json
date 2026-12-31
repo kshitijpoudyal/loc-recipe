@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "firebase": "^12.19.0",
