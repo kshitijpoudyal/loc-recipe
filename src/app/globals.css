@@ -8,6 +8,8 @@
   /* Motion — critically damped by default, matching Apple's "no overshoot unless momentum" rule */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* A touch of overshoot, only for things the person pressed */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 
   /* Height of the floating mobile tab bar, including the home-indicator inset */
   --tabbar-h: calc(4.25rem + env(safe-area-inset-bottom));
@@ -82,12 +84,50 @@
 @layer components {
   /* Instant feedback on press, not release */
   .pressable {
-    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+    transition: transform 320ms var(--ease-spring), background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out), opacity 160ms var(--ease-out), box-shadow 240ms var(--ease-out);
   }
   .pressable:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.96);
     transition-duration: 80ms;
+  }
+
+  /* Filled primary actions rise slightly under a pointer */
+  @media (hover: hover) {
+    .lift:hover:not(:disabled):not(:active) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgb(60 105 47 / 0.28);
+    }
+    /* Icons in icon buttons react to the pointer too */
+    .pressable:hover:not(:disabled) > .icon-turn {
+      transform: rotate(90deg);
+    }
+    .pressable:hover:not(:disabled) > .icon-grow {
+      transform: scale(1.15);
+    }
+  }
+  .icon-turn,
+  .icon-grow {
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  /* A tile holding an input lights up while you type in it */
+  .field {
+    transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .field:focus-within {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 2px rgb(60 105 47 / 0.3);
+  }
+
+  /* The highlight that slides between tabs, filters and days */
+  .sliding-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    transition: transform 380ms var(--ease-out), width 380ms var(--ease-out), height 380ms var(--ease-out),
+      background-color 200ms var(--ease-out);
   }
 
   /* Translucent chrome: content scrolls beneath it */
@@ -159,6 +199,150 @@
   to { opacity: 1; }
 }
 
+/* ── Motion ──────────────────────────────────────────────────── */
+
+/* Content arriving. Set --i on siblings to stagger them. `backwards` (not `both`) so no
+   transform is left behind to trap fixed or sticky children. */
+.rise-in {
+  animation: rise-in 480ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 45ms);
+}
+.fade-in { animation: fade-in 320ms ease-out backwards; }
+.pop-in {
+  animation: pop-in 320ms var(--ease-spring) backwards;
+}
+.slide-from-right { animation: slide-from-right 320ms var(--ease-out) backwards; }
+.slide-from-left { animation: slide-from-left 320ms var(--ease-out) backwards; }
+.shake { animation: shake 360ms var(--ease-in-out); }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.7); }
+}
+@keyframes slide-from-right {
+  from { opacity: 0; transform: translateX(28px); }
+}
+@keyframes slide-from-left {
+  from { opacity: 0; transform: translateX(-28px); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+/* Photos fade in when they've loaded */
+.img-reveal[data-loaded="false"] { opacity: 0; }
+.img-reveal[data-loaded="true"] { animation: fade-in 420ms ease-out; }
+
+/* Presence.tsx: mounts, and stays mounted until the closing animation ends */
+.presence-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.presence-collapse[data-state="open"] { animation: expand 280ms var(--ease-out); }
+.presence-collapse[data-state="closed"] { animation: collapse 200ms var(--ease-out) forwards; }
+.presence-toast[data-state="open"] { animation: toast-in 380ms var(--ease-spring); }
+.presence-toast[data-state="closed"] { animation: toast-out 180ms ease-in forwards; }
+.presence-pop[data-state="open"] { animation: pop-in 280ms var(--ease-spring); }
+.presence-pop[data-state="closed"] { animation: pop-out 140ms ease-in forwards; }
+
+@keyframes expand {
+  from { grid-template-rows: 0fr; opacity: 0; }
+}
+@keyframes collapse {
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-16px) scale(0.94); }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(-10px) scale(0.97); }
+}
+@keyframes pop-out {
+  to { opacity: 0; transform: scale(0.8); }
+}
+
+/* Ingredient ticks: the circle fills, the check draws itself, the line is struck through */
+.tick {
+  transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 320ms var(--ease-spring);
+}
+.tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 240ms var(--ease-out);
+}
+input:checked + .tick path { stroke-dashoffset: 0; }
+input:active + .tick { transform: scale(0.85); }
+.strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1px;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+  transition: background-size 280ms var(--ease-out), color 200ms var(--ease-out);
+}
+.strike[data-checked="true"] { background-size: 100% 1px; }
+
+/* ── View transitions: page changes and list reordering ──────── */
+
+::view-transition { pointer-events: none; }
+
+/* Everything not named keeps rendering live instead of cross-fading */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+
+::view-transition-old(.page) { animation: 120ms ease-in both fade-in reverse; }
+::view-transition-new(.page) {
+  animation: 260ms ease-out 80ms both fade-in, 380ms var(--ease-out) 80ms both page-rise;
+}
+@keyframes page-rise {
+  from { transform: translateY(12px); }
+}
+
+::view-transition-old(.nav-forward) { --to: -48px; }
+::view-transition-new(.nav-forward) { --from: 48px; }
+::view-transition-old(.nav-back) { --to: 48px; }
+::view-transition-new(.nav-back) { --from: -48px; }
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) { animation: 160ms ease-in both nav-out; }
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) { animation: 360ms var(--ease-out) 100ms both nav-in; }
+@keyframes nav-out {
+  to { opacity: 0; transform: translateX(var(--to)); }
+}
+@keyframes nav-in {
+  from { opacity: 0; transform: translateX(var(--from)); }
+}
+
+::view-transition-group(.tile) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(.tile-out) { animation: 140ms ease-in both tile-out; }
+::view-transition-new(.tile-in) { animation: 300ms var(--ease-out) 80ms both tile-in; }
+@keyframes tile-out {
+  to { opacity: 0; transform: scale(0.94); }
+}
+@keyframes tile-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+/* Bars and sheets stay put, above whatever is moving */
+.vt-chrome { view-transition-class: chrome; }
+.vt-overlay { view-transition-class: overlay; }
+/* A captured bar can't blur the live page behind it, so give it a denser
+   backing or the text underneath shows through */
+::view-transition-group(.chrome) {
+  animation: none;
+  z-index: 100;
+  background-color: rgb(246 252 236 / 0.88);
+}
+::view-transition-group(.overlay) { animation: none; z-index: 200; }
+::view-transition-old(.chrome),
+::view-transition-old(.overlay) { display: none; }
+::view-transition-new(.chrome),
+::view-transition-new(.overlay) { animation: none; }
+
 /* Inputs under 16px make iOS zoom the whole page on focus */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),
@@ -176,6 +360,26 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+  *, *::before, *::after {
+    animation-delay: 0s !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+  .sliding-indicator,
+  .icon-turn,
+  .icon-grow,
+  .tick,
+  .tick path,
+  .strike {
+    transition-duration: 0.01ms !important;
+  }
+  .lift:hover:not(:disabled):not(:active) {
+    transform: none !important;
   }
   /* Keep colour/opacity feedback, drop movement */
   .pressable:active:not(:disabled) {

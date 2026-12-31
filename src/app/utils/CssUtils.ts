@@ -84,20 +84,6 @@ export function getImportantButtonCss(): string {
 }
 
 
-// Main Body Styles
-// export function getMainBodyCss(): string {
-//     return classNames(
-//         "mx-auto p-6 h-screen flex-grow",
-//         "bg-gradient-to-b",
-//         `from-${getPrimaryColorName()}-100`,
-//         `to-${getSecondaryColorName()}`
-//     );
-// }
-
-export function getMainBodyCss() {
-    return `mx-auto p-6 h-screen flex-grow bg-gradient-to-l from-green-100 to-white`
-}
-
 export function getInputTextAttachedLabelCss() {
     return "absolute -top-2 left-2 inline-block rounded-lg bg-green-200 px-1 text-xs font-medium text-gray-500"
 }

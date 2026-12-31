@@ -24,7 +24,7 @@ export default function ConfirmDialog({
     variant = 'default',
 }: ConfirmDialogProps) {
     return (
-        <Dialog open={isOpen} onClose={onCancel} className="relative z-[80]">
+        <Dialog open={isOpen} onClose={onCancel} className="relative z-[80] vt-overlay" style={{viewTransitionName: "confirm-dialog"}}>
             <DialogBackdrop
                 transition
                 className="fixed inset-0 bg-on-surface/35 transition-opacity duration-200 ease-out data-[closed]:opacity-0"
@@ -32,7 +32,7 @@ export default function ConfirmDialog({
             <div className="fixed inset-0 flex items-center justify-center p-6">
                 <DialogPanel
                     transition
-                    className="w-full max-w-[20rem] rounded-[1.5rem] bg-surface-container-lowest/95 backdrop-blur-xl p-6 text-center shadow-[0_24px_64px_rgba(24,29,20,0.24)] transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[closed]:scale-[1.06] data-[closed]:opacity-0 motion-reduce:data-[closed]:scale-100"
+                    className="w-full max-w-[20rem] rounded-[1.5rem] bg-surface-container-lowest/95 backdrop-blur-xl p-6 text-center shadow-[0_24px_64px_rgba(24,29,20,0.24)] transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[closed]:scale-95 data-[closed]:opacity-0 motion-reduce:data-[closed]:scale-100"
                 >
                     <DialogTitle className="font-headline text-xl font-bold text-on-surface">{title}</DialogTitle>
                     <Description className="mt-2 font-body text-[15px] leading-snug text-on-surface-variant">{message}</Description>

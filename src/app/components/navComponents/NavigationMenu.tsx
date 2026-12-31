@@ -9,6 +9,7 @@ import {signOut} from "firebase/auth";
 import {auth} from "@/app/config/firebase";
 import UserIcon from "@/app/components/baseComponents/UserIcon";
 import {usePWAInstall} from "@/app/components/baseComponents/PWAInstallProvider";
+import SlidingIndicator from "@/app/components/baseComponents/SlidingIndicator";
 import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
 
 function Avatar({photoURL, size, onError}: {photoURL?: string | null; size: "sm" | "lg"; onError: () => void}) {
@@ -82,13 +83,15 @@ export default function NavigationMenu() {
     };
 
     const isActive = (href: string) =>
-        href === "/" ? pathname === "/" : pathname.startsWith(href);
+        href === "/" ? pathname === "/" : href === "/login" ? isAuthPage : pathname.startsWith(href);
+    const activeHref = navLinks.find(item => isActive(item.href))?.href ?? null;
 
     return (
         <>
             {/* Top bar — translucent so content scrolls beneath it */}
             <header
-                className={`fixed top-0 inset-x-0 z-50 material-chrome pt-safe transition-shadow duration-300 ${
+                style={{viewTransitionName: "site-header"}}
+                className={`vt-chrome fixed top-0 inset-x-0 z-50 material-chrome pt-safe transition-shadow duration-300 ${
                     scrolled ? "shadow-[0_1px_0_rgba(24,29,20,0.08)]" : ""
                 } ${isAuthPage ? "hidden md:block" : ""}`}
             >
@@ -98,7 +101,8 @@ export default function NavigationMenu() {
                     </Link>
 
                     {/* Desktop nav links */}
-                    <nav aria-label="Main" className="hidden md:flex items-center gap-1">
+                    <nav aria-label="Main" className="relative hidden md:flex items-center gap-1">
+                        <SlidingIndicator activeKey={activeHref} className="rounded-full bg-primary/10"/>
                         {navLinks.map((item) => {
                             const active = isActive(item.href);
                             return (
@@ -106,9 +110,10 @@ export default function NavigationMenu() {
                                     key={item.href}
                                     href={item.href}
                                     aria-current={active ? "page" : undefined}
+                                    data-active={active}
                                     className={`pressable px-4 py-2 rounded-full font-body text-[15px] font-medium ${
                                         active
-                                            ? "text-primary bg-primary/10"
+                                            ? "text-primary"
                                             : "text-on-surface-variant hover:text-on-surface hover:bg-on-surface/5"
                                     }`}
                                 >
@@ -177,9 +182,11 @@ export default function NavigationMenu() {
             {user && (
             <nav
                 aria-label="Main"
-                className="md:hidden fixed bottom-0 inset-x-0 z-40 material-chrome shadow-[0_-1px_0_rgba(24,29,20,0.08)] pb-safe"
+                style={{viewTransitionName: "tab-bar"}}
+                className="vt-chrome md:hidden fixed bottom-0 inset-x-0 z-40 material-chrome shadow-[0_-1px_0_rgba(24,29,20,0.08)] pb-safe"
             >
-                <div className="h-[4.25rem] flex items-stretch justify-around px-2">
+                <div className="relative h-[4.25rem] flex items-stretch justify-around px-2">
+                    <SlidingIndicator activeKey={activeHref} className="rounded-full bg-primary/10"/>
                     {navLinks.map((item) => {
                         const active = isActive(item.href);
                         return (
@@ -192,8 +199,9 @@ export default function NavigationMenu() {
                                 }`}
                             >
                                 <span
-                                    className="material-symbols-outlined text-[26px]"
+                                    className="material-symbols-outlined text-[24px] px-5 py-1 -mt-1"
                                     aria-hidden="true"
+                                    data-active={active}
                                     style={active ? {fontVariationSettings: "'FILL' 1, 'wght' 500"} : undefined}
                                 >
                                     {item.icon}
@@ -235,7 +243,7 @@ export default function NavigationMenu() {
                             <Link
                                 href="/register"
                                 onClick={() => setAccountSheetOpen(false)}
-                                className="flex items-center gap-4 px-4 h-14 active:bg-on-surface/5"
+                                className="flex items-center gap-4 px-4 h-14 hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors"
                             >
                                 <span className="material-symbols-outlined text-primary" aria-hidden="true">person_add</span>
                                 <span className="flex-1 font-body text-on-surface">Create an account</span>
@@ -243,14 +251,14 @@ export default function NavigationMenu() {
                             </Link>
                         )}
                         {!isInstalled && (
-                            <button onClick={handleInstall} className="w-full flex items-center gap-4 px-4 h-14 text-left active:bg-on-surface/5">
+                            <button onClick={handleInstall} className="w-full flex items-center gap-4 px-4 h-14 text-left hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors">
                                 <span className="material-symbols-outlined text-primary" aria-hidden="true">install_mobile</span>
                                 <span className="flex-1 font-body text-on-surface">Add to Home Screen</span>
                                 <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>
                             </button>
                         )}
                         {user && (
-                            <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 h-14 text-left active:bg-error/5">
+                            <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 h-14 text-left hover:bg-error/5 active:bg-error/5 transition-colors">
                                 <span className="material-symbols-outlined text-error" aria-hidden="true">logout</span>
                                 <span className="flex-1 font-body text-error">Sign out</span>
                             </button>
@@ -274,7 +282,7 @@ export default function NavigationMenu() {
                         aria-label="Close"
                         className="pressable w-8 h-8 rounded-full bg-on-surface/5 flex items-center justify-center text-on-surface-variant"
                     >
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                        <span className="material-symbols-outlined icon-turn text-[20px]" aria-hidden="true">close</span>
                     </button>
                 </SheetDragArea>
                 <div className="px-6 pt-2 pb-8">

@@ -4,6 +4,8 @@ import React, {useCallback, useEffect, useMemo, useState} from "react";
 import {AuthenticationGate} from "@/app/components/AuthenticationGate";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import {useRecipes} from "@/app/components/baseComponents/RecipeProvider";
+import Presence from "@/app/components/baseComponents/Presence";
+import Spinner from "@/app/components/baseComponents/Spinner";
 import {Alert} from "@/app/components/Alerts";
 import {globalUserId} from "@/app/config/firebase";
 import {Recipe} from "@/app/data/DataInterface";
@@ -41,7 +43,7 @@ function PlanCard({plan, checked, onToggle}: {plan: CleanupPlan; checked: boolea
     const fields = Object.keys(plan.changes);
     const blocked = plan.blockedReason !== null;
     return (
-        <li className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+        <li className="rounded-2xl bg-surface-container-lowest p-4">
             <div className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1.5 rounded text-primary" checked={checked && !blocked}
                        disabled={blocked} onChange={onToggle} aria-label={`Apply fixes to ${plan.name}`}/>
@@ -155,7 +157,7 @@ export default function DataCleanupPage() {
 
     return (
         <AuthenticationGate>
-            <div className="max-w-4xl mx-auto px-4 md:pt-24 pb-16">
+            <div className="max-w-4xl mx-auto rise-in">
                 <h1 className="font-headline text-3xl md:text-4xl font-bold text-on-surface">Recipe data cleanup</h1>
                 <p className="font-body text-on-surface-variant mt-2">
                     Reviewed fixes from the December 2026 recipe audit: meal types, amounts stored as numbers,
@@ -163,7 +165,9 @@ export default function DataCleanupPage() {
                     images, ownership and dates are left alone. Download a backup first.
                 </p>
 
-                {status && <div className="mt-6"><Alert message={status.message} type={status.type} onDismiss={() => setStatus(null)}/></div>}
+                <Presence show={!!status}>
+                    <div className="pt-6"><Alert message={status?.message ?? ""} type={status?.type ?? "success"} onDismiss={() => setStatus(null)}/></div>
+                </Presence>
 
                 {plans === null ? (
                     <p className="mt-8 font-label text-outline">Loading recipes…</p>
@@ -171,13 +175,14 @@ export default function DataCleanupPage() {
                     <p className="mt-8 font-label text-on-surface">Nothing to fix: every recipe already matches the reviewed version.</p>
                 ) : (
                     <>
-                        <div className="sticky top-16 z-10 mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-surface-container-low p-3">
+                        <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] md:top-20 z-10 mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-surface-container-low p-3">
                             <button type="button" onClick={downloadBackup}
-                                    className="px-4 py-2 rounded-full border border-primary/40 text-primary font-label text-sm font-bold hover:bg-primary/10">
+                                    className="pressable px-4 py-2 rounded-full bg-primary/10 text-primary font-label text-sm font-bold hover:bg-primary/15">
                                 {backedUp ? "Backup downloaded ✓" : "1. Download backup"}
                             </button>
                             <button type="button" onClick={apply} disabled={!backedUp || applying || chosen.length === 0}
-                                    className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-bold hover:opacity-90 disabled:opacity-40">
+                                    className="pressable lift inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-bold disabled:opacity-40">
+                                {applying && <Spinner/>}
                                 {applying ? "Applying…" : `2. Apply ${chosen.length} fix${chosen.length === 1 ? "" : "es"}`}
                             </button>
                             <span className="font-label text-xs text-outline">
