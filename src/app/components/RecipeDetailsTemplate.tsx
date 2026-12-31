@@ -1,6 +1,8 @@
 import RecipeImage from "@/app/components/baseComponents/RecipeImage";
 import {Recipe} from "@/app/data/DataInterface";
 import React, {useState} from "react";
+import Link from "next/link";
+import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import AddToPlan from "@/app/components/AddToPlan";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
 import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
@@ -31,6 +33,7 @@ function Stat({icon, label, value, unit}: {icon: string; label: string; value: n
 }
 
 export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, onDelete, onEdit, onTogglePublic, onAddedToPlan}: RecipeDetailsTemplate) {
+    const {user} = useAuth();
     // Checked ingredients belong to one recipe; switching recipes starts fresh
     const [checked, setChecked] = useState<{recipeId?: string; items: Set<number>}>({items: new Set()});
     const checkedItems = checked.recipeId === recipe.recipeId ? checked.items : new Set<number>();
@@ -110,9 +113,19 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                         {(recipe.servings ?? 0) > 0 && <Stat icon="group" label="Serves" value={recipe.servings!} unit={recipe.servings === 1 ? "person" : "people"}/>}
                     </div>
 
+                    {user && recipe.recipeId && hasSteps && (
+                        <Link
+                            href={`/make-reel?recipe=${encodeURIComponent(recipe.recipeId)}`}
+                            className="pressable mt-6 h-12 px-6 w-full sm:w-fit rounded-full bg-secondary-container text-on-secondary-fixed font-body font-semibold flex items-center justify-center gap-2"
+                        >
+                            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">movie</span>
+                            Make a reel
+                        </Link>
+                    )}
+
                     {/* Owner actions — grouped, labelled, and kept out of the image */}
                     {isOwner && (
-                        <div className="mt-6 flex flex-wrap gap-2">
+                        <div className="mt-3 flex flex-wrap gap-2">
                             {onEdit && (
                                 <button type="button" onClick={onEdit} className="pressable lift h-10 px-4 rounded-full bg-primary text-on-primary font-body text-sm font-semibold flex items-center gap-1.5">
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>

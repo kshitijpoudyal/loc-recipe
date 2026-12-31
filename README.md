@@ -2,7 +2,8 @@
 
 A recipe library and weekly meal planner. Add your own recipes (or import them
 from a recipe website), browse the shared library, and plan breakfast, lunch and
-dinner for each day of the week. Installable as a PWA.
+dinner for each day of the week, and turn a recipe into a short vertical video.
+Installable as a PWA.
 
 Built with Next.js (App Router), React, Tailwind CSS and Firebase
 (Auth, Firestore, Storage).
@@ -34,6 +35,8 @@ Open http://localhost:3000.
 src/app/                 pages, components, Firebase helpers (see data-structure.md)
 src/app/api/import-recipe  server route that imports a recipe from a URL
 src/lib/importRecipe/    importer parsing helpers and safe fetching
+src/app/api/recipe-photo   passes the app's own photos through for the reel maker
+src/lib/reels/             reel maker: script, drawing styles, video export, local storage
 firestore.rules          Firestore security rules
 storage.rules            Cloud Storage security rules
 ```
