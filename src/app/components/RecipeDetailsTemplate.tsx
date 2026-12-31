@@ -4,6 +4,7 @@ import React, {useState} from "react";
 import Link from "next/link";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
 import AddToPlan from "@/app/components/AddToPlan";
+import NutritionCheck from "@/app/components/NutritionCheck";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
 import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
 
@@ -167,6 +168,7 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                             ))}
                         </dl>
                     )}
+                    {hasIngredients && <NutritionCheck key={recipe.recipeId} recipe={recipe} className="mt-3"/>}
                 </div>
 
                 <AddToPlan recipe={recipe} onAdded={onAddedToPlan}/>

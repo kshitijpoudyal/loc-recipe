@@ -1,6 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
+import NutritionCheck from "@/app/components/NutritionCheck";
 import RecipeImage from "@/app/components/baseComponents/RecipeImage";
 import Presence from "@/app/components/baseComponents/Presence";
 import Spinner from "@/app/components/baseComponents/Spinner";
@@ -201,6 +202,28 @@ export default function AddRecipeComponent() {
             setJsonStatus({type: 'error', message: 'Invalid JSON'});
         }
     };
+
+    // What the form would save, for checking against USDA values as you type
+    const nutritionCheck = (
+        <NutritionCheck
+            className="mt-4"
+            recipe={{
+                ingredients: rowsToIngredients(ingredientRows),
+                servings: Number(servings) || undefined,
+                nutrition: {
+                    calories: Number(calories) || 0, protein: Number(protein) || 0,
+                    carbohydrates: Number(carbohydrates) || 0, fats: Number(fats) || 0, fiber: Number(fiber) || 0,
+                },
+            }}
+            onApply={n => {
+                setCalories(String(n.calories ?? ''));
+                setProtein(String(n.protein ?? ''));
+                setCarbohydrates(String(n.carbohydrates ?? ''));
+                setFats(String(n.fats ?? ''));
+                setFiber(String(n.fiber ?? ''));
+            }}
+        />
+    );
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -487,6 +510,7 @@ export default function AddRecipeComponent() {
                             </div>
                         ))}
                     </div>
+                    {nutritionCheck}
                 </section>
 
                 {/* 6. Ingredients */}
@@ -771,6 +795,7 @@ export default function AddRecipeComponent() {
                                     </div>
                                 ))}
                             </div>
+                            {nutritionCheck}
                         </div>
                     </div>
 
