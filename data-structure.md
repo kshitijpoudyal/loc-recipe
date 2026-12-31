@@ -163,3 +163,17 @@ interface DailySchedule {
 2. The URL must be http(s) and resolve to a public address (private, loopback and link-local ranges are refused, including after redirects); responses are capped at 3MB.
 3. The page is parsed for schema.org `Recipe` JSON-LD, falling back to microdata (`src/lib/importRecipe/parse.ts`).
 4. The response pre-fills the Add Recipe form; nothing is saved until the user submits.
+
+---
+
+## 7. Reels
+
+Reels aren't in Firebase. `src/lib/reels/reelStore.ts` keeps them in IndexedDB (`lochus-kitchen-reels`, store `reels`, index `uid`):
+
+| Field | Description |
+|---|---|
+| `id`, `uid`, `recipeId` | Reel, who made it, and which recipe it came from |
+| `title`, `style`, `createdAt`, `seconds` | Shown in My reels |
+| `video`, `thumb` | MP4 and JPEG blobs |
+
+`GET /api/recipe-photo?url=` streams a photo from this app's own Storage bucket, because Firebase doesn't let a page read its pixels cross-origin. Any other URL gets 400.

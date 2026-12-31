@@ -148,6 +148,14 @@ export default function NavigationMenu() {
                                     </Link>
                                 </MenuItem>
                             )}
+                            {user && (
+                                <MenuItem>
+                                    <Link href="/my-reels" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
+                                        <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">movie</span>
+                                        My reels
+                                    </Link>
+                                </MenuItem>
+                            )}
                             {!isInstalled && (
                                 <MenuItem>
                                     <button onClick={handleInstall} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
@@ -247,6 +255,17 @@ export default function NavigationMenu() {
                             >
                                 <span className="material-symbols-outlined text-primary" aria-hidden="true">person_add</span>
                                 <span className="flex-1 font-body text-on-surface">Create an account</span>
+                                <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                href="/my-reels"
+                                onClick={() => setAccountSheetOpen(false)}
+                                className="flex items-center gap-4 px-4 h-14 hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-primary" aria-hidden="true">movie</span>
+                                <span className="flex-1 font-body text-on-surface">My reels</span>
                                 <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>
                             </Link>
                         )}

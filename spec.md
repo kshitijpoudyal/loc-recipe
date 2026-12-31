@@ -29,6 +29,7 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 | Weekly meal schedule | Per user; current weekday selected by default |
 | Assign recipes to a day + meal slot | Picker with search and filters; deselect to remove. Recipes without a meal type always show |
 | Add to plan from a recipe | Day + meal picker in the recipe details modal; appends to the slot |
+| Make a reel | Turns a recipe into a 9:16 video in one of three styles; made and kept on the device |
 | Installable PWA | Manifest + service worker |
 | Responsive layout | Mobile-first, adapts to desktop |
 
@@ -74,6 +75,16 @@ Each user has a **private** recipe collection and weekly schedule. Users can pub
 4. Saving writes the full list of recipe IDs for that slot; the day refreshes in place.
 5. If a save fails, the picker stays open and shows an error.
 
+### 3.4 Reels
+
+1. "Make a reel" in the recipe details modal opens `/make-reel?recipe=<id>` (signed-in users, any recipe they can see).
+2. Pick a style: Step cards (uses the dish photo), In the pan, or One line.
+3. Check the words. Steps are shortened from the recipe automatically; every line can be edited and any step left out. Step cards accept the creator's own photo or clip per step.
+4. The video is drawn and encoded in the browser (1080×1920, 30 fps, silent, H.264 where available), then saved to that browser's IndexedDB. It is never uploaded.
+5. Share it (on phones, the share sheet also saves to Photos) or download it. `/my-reels` lists the reels on this device for the signed-in user.
+
+Edits aren't kept after leaving the page. Making a video needs WebCodecs: Safari 16.4+, Chrome 94+ or desktop Firefox 130+.
+
 ---
 
 ## 4. Access Rules
@@ -87,6 +98,7 @@ Enforced by `firestore.rules` and `storage.rules`.
 | `users/{uid}/dailySchedule` | Owner | Owner |
 | Shared library recipes | Anyone | The recipe's author (`createdBy`), or the library account |
 | Recipe images | Signed-in users (and anyone holding a download URL) | Uploader, in their own folder, images ≤ 10MB |
+| Reels | Only in the browser that made them, listed for the user who made them | Same |
 | `/mock-data` page | Library account only | — |
 | `/data-cleanup` page | Signed-in users; each sees only the fixes for recipes they own | Applies reviewed fixes from `libraryRecipes.ts` after a JSON backup |
 
@@ -132,6 +144,7 @@ Enforced by `firestore.rules` and `storage.rules`.
 |---|---|---|
 | Add/Edit forms duplicated, plus separate mobile and desktop markup | `AddRecipe.tsx`, `EditRecipe.tsx`, `DailySchedule.tsx` | Changes must be made in several places |
 | Data loading inside effects | `RecipeProvider`, `DailySchedule`, `PWAInstallProvider` | Shown as React Compiler lint warnings |
+| Photos linked from other sites | Reel maker | Most sites don't let a video use them, so the creator is asked to add a photo |
 | Older amounts stored as text | Ingredient `unit` field | New entries parse fractions; library recipes are fixed via `/data-cleanup`; users' private recipes may still hold text amounts |
 | Old images at `recipe/{filename}` | Cloud Storage | Read-only; new uploads use per-user folders |
 
