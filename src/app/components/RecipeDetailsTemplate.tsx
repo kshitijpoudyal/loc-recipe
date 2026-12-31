@@ -3,9 +3,11 @@ import {Recipe} from "@/app/data/DataInterface";
 import React, {useState} from "react";
 import Link from "next/link";
 import {useAuth} from "@/app/components/baseComponents/AuthProvider";
-import AddToPlan from "@/app/components/AddToPlan";
+import {Menu, MenuButton, MenuItem, MenuItems} from "@headlessui/react";
+import {AddToPlanButton} from "@/app/components/AddToPlan";
 import NutritionCheck from "@/app/components/NutritionCheck";
 import {formatIngredient} from "@/app/utils/ingredientUtils";
+import {describeOccasion} from "@/app/utils/mealTypeUtils";
 import Sheet, {SheetDragArea} from "@/app/components/baseComponents/Sheet";
 
 export interface RecipeDetailsTemplate {
@@ -19,18 +21,19 @@ export interface RecipeDetailsTemplate {
     onAddedToPlan?: () => void;
 }
 
-function Stat({icon, label, value, unit}: {icon: string; label: string; value: number; unit: string}) {
+function Fact({icon, children}: {icon: string; children: React.ReactNode}) {
     return (
-        <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">{icon}</span>
-            <div>
-                <p className="text-[11px] uppercase tracking-[0.08em] text-on-surface-variant font-semibold font-label">{label}</p>
-                <p className="font-headline font-bold text-lg leading-tight text-on-surface">
-                    {value} <span className="text-sm font-normal text-on-surface-variant">{unit}</span>
-                </p>
-            </div>
-        </div>
+        <li className="flex items-center gap-1 whitespace-nowrap">
+            <span className="material-symbols-outlined text-primary !text-[18px]" aria-hidden="true">{icon}</span>
+            {children}
+        </li>
     );
+}
+
+const menuItemCss = "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-left data-[focus]:bg-on-surface/5";
+
+function MenuIcon({name}: {name: string}) {
+    return <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{name}</span>;
 }
 
 export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, onDelete, onEdit, onTogglePublic, onAddedToPlan}: RecipeDetailsTemplate) {
@@ -45,16 +48,29 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
         setChecked({recipeId: recipe.recipeId, items: next});
     }
 
-    const isOwner = !!(onEdit || onDelete || onTogglePublic);
+    const canManage = !!(onEdit || onDelete || onTogglePublic);
+    const occasion = describeOccasion(recipe.mealType, recipe.ageGroup);
     const nutrition = [
-        {label: "Calories", value: recipe.nutrition?.calories, unit: "kcal"},
-        {label: "Protein", value: recipe.nutrition?.protein, unit: "g"},
-        {label: "Carbs", value: recipe.nutrition?.carbohydrates, unit: "g"},
-        {label: "Fat", value: recipe.nutrition?.fats, unit: "g"},
-        {label: "Fiber", value: recipe.nutrition?.fiber, unit: "g"},
+        {label: "kcal", value: recipe.nutrition?.calories, unit: ""},
+        {label: "protein", value: recipe.nutrition?.protein, unit: "g"},
+        {label: "carbs", value: recipe.nutrition?.carbohydrates, unit: "g"},
+        {label: "fat", value: recipe.nutrition?.fats, unit: "g"},
+        {label: "fiber", value: recipe.nutrition?.fiber, unit: "g"},
     ].filter(n => (n.value ?? 0) > 0);
     const hasIngredients = !!recipe.ingredients?.length;
     const hasSteps = !!recipe.steps?.length;
+    const reelHref = user && recipe.recipeId && hasSteps ? `/make-reel?recipe=${encodeURIComponent(recipe.recipeId)}` : null;
+
+    const nutritionList = nutrition.length > 0 && (
+        <dl className="flex-1 flex gap-2">
+            {nutrition.map(n => (
+                <div key={n.label} className="flex-1 flex flex-col-reverse">
+                    <dt className="font-label text-[13px] text-on-surface-variant">{n.label}</dt>
+                    <dd className="font-headline text-[17px] leading-snug font-bold text-on-surface tabular-nums whitespace-nowrap">{n.value}{n.unit && ` ${n.unit}`}</dd>
+                </div>
+            ))}
+        </dl>
+    );
 
     return (
         <Sheet
@@ -65,7 +81,7 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
             maxWidthClass="md:max-w-4xl"
         >
             {/* Top strip doubles as a drag handle on phones */}
-            <SheetDragArea className="absolute top-0 inset-x-0 z-20 h-16 flex items-start justify-end p-3">
+            <SheetDragArea className="absolute top-0 inset-x-0 md:left-auto z-20 h-16 flex items-start justify-end p-3">
                 <button
                     type="button"
                     onClick={() => setIsOpenAction(false)}
@@ -76,118 +92,60 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                 </button>
             </SheetDragArea>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-                {/* Hero */}
-                <header className="relative w-full h-72 md:h-96 flex-shrink-0 bg-surface-container-high">
-                    <RecipeImage src={recipe.imageUrl} fill sizes="(max-width: 896px) 100vw, 896px" iconClass="text-6xl" className="object-cover"/>
-                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"/>
-                </header>
+            {/* Phones: one scrolling column above a fixed action bar. Larger screens: photo, summary and
+                actions stay on the left while the recipe scrolls on the right. */}
+            <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[23.25rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto]">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col md:contents">
+                    <div className="contents md:block md:min-h-0 md:overflow-y-auto md:overscroll-contain md:bg-surface-container">
+                        <header className="relative w-full h-52 md:h-64 flex-shrink-0 bg-surface-container-high">
+                            <RecipeImage src={recipe.imageUrl} fill sizes="(max-width: 767px) 100vw, 372px" iconClass="text-6xl" className="object-cover"/>
+                        </header>
 
-                <div className="relative -mt-24 px-6 md:px-10 rise-in" style={{"--i": 2} as React.CSSProperties}>
-                    {/* Tags */}
-                    {(recipe.mealType?.length || recipe.ageGroup?.length) ? (
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                            {recipe.mealType?.map(tag => (
-                                <span key={tag} className="px-2.5 py-1 bg-secondary-fixed text-on-secondary-fixed rounded-full text-xs font-semibold capitalize font-label">
-                                    {tag}
-                                </span>
-                            ))}
-                            {recipe.ageGroup?.map(tag => (
-                                <span key={tag} className="px-2.5 py-1 bg-surface-container-highest text-on-surface rounded-full text-xs font-semibold capitalize font-label">
-                                    {tag}
-                                </span>
-                            ))}
+                        <div className="px-6 md:px-7 pt-5 md:pt-6">
+                            <h1 className={`font-headline ${recipe.name.length > 45 ? "text-2xl" : "text-[1.875rem]"} font-bold text-on-surface leading-[1.12] break-words`}>
+                                {recipe.name}
+                            </h1>
+                            {recipe.createdByName && (
+                                <p className="mt-1.5 font-body text-sm text-on-surface-variant">by {recipe.createdByName}</p>
+                            )}
+                            {occasion && <p className="mt-2 font-body text-[15px] text-on-surface-variant">{occasion}</p>}
+                            <ul className="mt-3 flex flex-wrap gap-x-2.5 gap-y-2 font-body text-sm font-medium text-on-surface">
+                                {(recipe.prepTime ?? 0) > 0 && <Fact icon="schedule">{recipe.prepTime} min prep</Fact>}
+                                {(recipe.cookTime ?? 0) > 0 && <Fact icon="cooking">{recipe.cookTime} min cook</Fact>}
+                                {(recipe.servings ?? 0) > 0 && <Fact icon="group">Serves {recipe.servings}</Fact>}
+                                {onTogglePublic && <Fact icon={recipe.isPublic ? "public" : "lock"}>{recipe.isPublic ? "Public" : "Private"}</Fact>}
+                            </ul>
                         </div>
-                    ) : null}
 
-                    <h1 className="font-headline text-[2rem] md:text-5xl font-bold text-on-surface leading-[1.08]">
-                        {recipe.name}
-                    </h1>
-                    {recipe.createdByName && (
-                        <p className="mt-2 font-body text-sm text-on-surface-variant">by {recipe.createdByName}</p>
-                    )}
-
-                    {/* Time / Servings */}
-                    <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-                        {(recipe.prepTime ?? 0) > 0 && <Stat icon="schedule" label="Prep" value={recipe.prepTime!} unit="min"/>}
-                        {(recipe.cookTime ?? 0) > 0 && <Stat icon="cooking" label="Cook" value={recipe.cookTime!} unit="min"/>}
-                        {(recipe.servings ?? 0) > 0 && <Stat icon="group" label="Serves" value={recipe.servings!} unit={recipe.servings === 1 ? "person" : "people"}/>}
+                        {(nutrition.length > 0 || hasIngredients) && (
+                            <section aria-label="Nutrition per serving" className="order-last md:order-none px-6 md:px-7 pt-2 md:pt-4 pb-8 md:pb-6">
+                                {nutrition.length > 0 && (
+                                    <div className="md:hidden flex items-baseline justify-between mb-2" aria-hidden="true">
+                                        <p className="font-headline text-2xl font-bold tracking-[-0.02em]">Nutrition</p>
+                                        <span className="font-label text-sm text-on-surface-variant">per serving</span>
+                                    </div>
+                                )}
+                                {hasIngredients
+                                    ? <NutritionCheck key={recipe.recipeId} recipe={recipe}>{nutritionList}</NutritionCheck>
+                                    : nutritionList}
+                            </section>
+                        )}
                     </div>
 
-                    {user && recipe.recipeId && hasSteps && (
-                        <Link
-                            href={`/make-reel?recipe=${encodeURIComponent(recipe.recipeId)}`}
-                            className="pressable mt-6 h-12 px-6 w-full sm:w-fit rounded-full bg-secondary-container text-on-secondary-fixed font-body font-semibold flex items-center justify-center gap-2"
-                        >
-                            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">movie</span>
-                            Make a reel
-                        </Link>
-                    )}
-
-                    {/* Owner actions — grouped, labelled, and kept out of the image */}
-                    {isOwner && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                            {onEdit && (
-                                <button type="button" onClick={onEdit} className="pressable lift h-10 px-4 rounded-full bg-primary text-on-primary font-body text-sm font-semibold flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
-                                    Edit
-                                </button>
-                            )}
-                            {onTogglePublic && (
-                                <button
-                                    type="button"
-                                    onClick={onTogglePublic}
-                                    aria-pressed={!!recipe.isPublic}
-                                    className="pressable h-10 px-4 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-body text-sm font-semibold flex items-center gap-1.5"
-                                >
-                                    <span key={String(!!recipe.isPublic)} className={`pop-in material-symbols-outlined text-[18px] ${recipe.isPublic ? 'text-primary' : 'text-on-surface-variant'}`} aria-hidden="true">
-                                        {recipe.isPublic ? 'public' : 'lock'}
-                                    </span>
-                                    {recipe.isPublic ? 'Public' : 'Private'}
-                                </button>
-                            )}
-                            {onDelete && (
-                                <button type="button" onClick={onDelete} className="pressable h-10 px-4 rounded-full bg-error/10 hover:bg-error/15 text-error font-body text-sm font-semibold flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
-                                    Delete
-                                </button>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Nutrition */}
-                    {nutrition.length > 0 && (
-                        <dl className="mt-8 grid grid-cols-3 sm:grid-cols-5 gap-2">
-                            {nutrition.map(n => (
-                                <div key={n.label} className="rounded-2xl bg-surface-container-low px-3 py-3 text-center">
-                                    <dt className="font-label text-[11px] uppercase tracking-[0.08em] text-on-surface-variant font-semibold">{n.label}</dt>
-                                    <dd className="mt-0.5 font-headline text-lg font-bold text-on-surface tabular-nums">
-                                        {n.value}<span className="ml-0.5 text-xs font-normal text-on-surface-variant">{n.unit}</span>
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    )}
-                    {hasIngredients && <NutritionCheck key={recipe.recipeId} recipe={recipe} className="mt-3"/>}
-                </div>
-
-                <AddToPlan recipe={recipe} onAdded={onAddedToPlan}/>
-
-                {/* Body */}
-                <div style={{"--i": 5} as React.CSSProperties} className="rise-in px-6 md:px-10 pt-10 pb-12 grid grid-cols-1 md:grid-cols-12 gap-10">
+                    <div className="px-6 md:px-9 pt-7 md:pt-8 pb-8 flex flex-col gap-8 md:col-start-2 md:row-start-1 md:row-span-2 md:min-h-0 md:overflow-y-auto md:overscroll-contain">
                     {hasIngredients && (
-                        <section className="md:col-span-5">
-                            <div className="flex items-baseline justify-between mb-4">
+                        <section>
+                            <div className="flex items-baseline justify-between mb-2 md:pr-10">
                                 <h2 className="font-headline text-2xl font-bold">Ingredients</h2>
                                 <span className="font-label text-sm text-on-surface-variant tabular-nums">
                                     {checkedItems.size > 0 ? `${checkedItems.size} of ${recipe.ingredients!.length}` : `${recipe.ingredients!.length} items`}
                                 </span>
                             </div>
-                            <ul className="-mx-2">
+                            <ul className={`-mx-2 ${recipe.ingredients!.length > 5 ? "lg:columns-2 lg:gap-6" : ""}`}>
                                 {recipe.ingredients!.map((ingredient, idx) => {
                                     const isChecked = checkedItems.has(idx);
                                     return (
-                                        <li key={idx}>
+                                        <li key={idx} className="break-inside-avoid">
                                             <label className="relative flex items-start gap-3 cursor-pointer px-2 py-2.5 rounded-xl hover:bg-surface-container-low active:bg-surface-container-low transition-colors">
                                                 <input
                                                     type="checkbox"
@@ -214,9 +172,9 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                     )}
 
                     {hasSteps && (
-                        <section className={hasIngredients ? 'md:col-span-7' : 'md:col-span-12'}>
-                            <h2 className="font-headline text-2xl font-bold mb-6">Method</h2>
-                            <ol className="space-y-8">
+                        <section>
+                            <h2 className="font-headline text-2xl font-bold mb-4">Method</h2>
+                            <ol className="space-y-4">
                                 {recipe.steps!.map((step, idx) => (
                                     <li key={idx} className="relative pl-12">
                                         <span className="absolute left-0 top-0 w-8 h-8 flex items-center justify-center bg-primary-fixed text-on-primary-fixed rounded-full font-headline font-bold text-sm" aria-hidden="true">
@@ -230,7 +188,54 @@ export default function RecipeDetailsTemplate({isOpen, recipe, setIsOpenAction, 
                     )}
 
                     {!hasIngredients && !hasSteps && (
-                        <p className="md:col-span-12 font-body text-on-surface-variant">This recipe doesn’t have ingredients or steps yet.</p>
+                        <p className="font-body text-on-surface-variant">This recipe doesn’t have ingredients or steps yet.</p>
+                    )}
+                    </div>
+                </div>
+
+                <div className="relative z-10 flex gap-2 px-5 py-4 md:px-7 md:pb-7 bg-background md:bg-surface-container shadow-[0_-8px_24px_rgba(24,29,20,0.08)] md:shadow-none empty:hidden">
+                    <AddToPlanButton recipe={recipe} onAdded={onAddedToPlan}/>
+                    {reelHref && !canManage && (
+                        <Link href={reelHref} className="pressable h-12 px-5 flex-1 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface font-body font-semibold flex items-center justify-center gap-2 whitespace-nowrap">
+                            <MenuIcon name="movie"/>
+                            Make a reel
+                        </Link>
+                    )}
+                    {canManage && (
+                        <Menu>
+                            <MenuButton aria-label="More actions" className="pressable w-12 h-12 flex-shrink-0 rounded-full bg-surface-container-highest md:bg-surface-container-lowest text-on-surface flex items-center justify-center">
+                                <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                            </MenuButton>
+                            <MenuItems
+                                transition
+                                anchor={{to: "top end", gap: 8, padding: 16}}
+                                className="z-[70] w-52 origin-bottom-right rounded-2xl bg-surface-container-lowest shadow-[0_12px_40px_rgba(24,29,20,0.2)] p-1.5 text-on-surface focus:outline-none transition duration-200 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
+                            >
+                                {reelHref && (
+                                    <MenuItem>
+                                        <Link href={reelHref} className={menuItemCss}><MenuIcon name="movie"/>Make a reel</Link>
+                                    </MenuItem>
+                                )}
+                                {onEdit && (
+                                    <MenuItem>
+                                        <button type="button" onClick={onEdit} className={menuItemCss}><MenuIcon name="edit"/>Edit</button>
+                                    </MenuItem>
+                                )}
+                                {onTogglePublic && (
+                                    <MenuItem>
+                                        <button type="button" onClick={onTogglePublic} className={menuItemCss}>
+                                            <MenuIcon name={recipe.isPublic ? "lock" : "public"}/>
+                                            {recipe.isPublic ? "Make private" : "Make public"}
+                                        </button>
+                                    </MenuItem>
+                                )}
+                                {onDelete && (
+                                    <MenuItem>
+                                        <button type="button" onClick={onDelete} className={`${menuItemCss} text-error`}><MenuIcon name="delete"/>Delete</button>
+                                    </MenuItem>
+                                )}
+                            </MenuItems>
+                        </Menu>
                     )}
                 </div>
             </div>
