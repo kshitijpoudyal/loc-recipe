@@ -59,6 +59,7 @@ function RecipeTile({ recipe, onOpen }: { recipe: Recipe; onOpen: () => void }) 
     return (
         <button
             type="button"
+            data-count="Open a recipe"
             onClick={onOpen}
             className="group pressable block w-full text-left rounded-[1.75rem] focus-visible:outline-offset-4"
         >
@@ -306,6 +307,7 @@ export default function HomePage() {
                             {/* Whole card opens the recipe */}
                             <button
                                 type="button"
+                                data-count="Open a recipe"
                                 onClick={() => openRecipe(heroRecipe)}
                                 className="hero-hit absolute inset-0 text-left flex flex-col justify-end p-6"
                             >
@@ -433,6 +435,7 @@ export default function HomePage() {
                                     {heroRecipe && (
                                         <button
                                             type="button"
+                                            data-count="Open a recipe"
                                             onClick={() => openRecipe(heroRecipe)}
                                             className="absolute inset-0 text-left flex flex-col justify-end p-8 focus-visible:outline-offset-[-4px]"
                                         >
