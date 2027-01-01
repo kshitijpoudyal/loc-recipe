@@ -1,5 +1,6 @@
 import type {Metadata, Viewport} from "next";
 import {Noto_Serif, Work_Sans} from "next/font/google";
+import Script from "next/script";
 
 import "./globals.css";
 import React from "react";
@@ -41,6 +42,12 @@ export const metadata: Metadata = {
     },
 };
 
+// Pages that need an account. Visits and clicks there aren't counted; add new signed-in pages here.
+const UNCOUNTED_PAGES = [
+    "/admin", "/data-cleanup", "/mock-data", "/nutrition-check",
+    "/daily-schedule", "/add-recipe", "/create", "/remix", "/make-reel", "/my-reels", "/logout",
+].join(" ");
+
 export default function RootLayout({
                                        children,
                                    }: Readonly<{
@@ -72,6 +79,8 @@ export default function RootLayout({
             </RecipeProvider>
         </AuthProvider>
         </PWAInstallProvider>
+        {/* Counts page views, and clicks on anything with data-count, for the private admin */}
+        <Script src="https://admin.kshitijstudio.com/count.js" strategy="afterInteractive" data-skip={UNCOUNTED_PAGES}/>
         </body>
         </html>
     );

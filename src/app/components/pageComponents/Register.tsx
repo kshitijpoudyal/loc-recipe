@@ -144,6 +144,7 @@ export const RegisterComponent = () => {
 
                 <button
                     type="submit"
+                    data-count="Create account"
                     disabled={loading}
                     className={authSubmitCss}
                 >

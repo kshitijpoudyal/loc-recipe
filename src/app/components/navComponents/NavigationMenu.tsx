@@ -181,7 +181,7 @@ export default function NavigationMenu() {
                             )}
                             {!isInstalled && (
                                 <MenuItem>
-                                    <button onClick={handleInstall} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
+                                    <button data-count="Install app" onClick={handleInstall} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface data-[focus]:bg-on-surface/5">
                                         <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">install_mobile</span>
                                         Install app
                                     </button>
@@ -315,7 +315,7 @@ export default function NavigationMenu() {
                             </Link>
                         )}
                         {!isInstalled && (
-                            <button onClick={handleInstall} className="w-full flex items-center gap-4 px-4 h-14 text-left hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors">
+                            <button data-count="Install app" onClick={handleInstall} className="w-full flex items-center gap-4 px-4 h-14 text-left hover:bg-on-surface/5 active:bg-on-surface/5 transition-colors">
                                 <span className="material-symbols-outlined text-primary" aria-hidden="true">install_mobile</span>
                                 <span className="flex-1 font-body text-on-surface">Add to Home Screen</span>
                                 <span className="material-symbols-outlined text-on-surface-variant/50" aria-hidden="true">chevron_right</span>

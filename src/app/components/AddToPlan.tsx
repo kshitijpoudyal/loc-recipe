@@ -37,7 +37,7 @@ export default function AddToPlan({recipe, onAdded, className = "px-6 md:px-10 p
     if (!user) {
         return (
             <div className={className}>
-                <Link href="/login" className="font-label text-sm font-semibold text-primary hover:underline">
+                <Link href="/login" data-count="Sign in to plan" className="font-label text-sm font-semibold text-primary hover:underline">
                     Sign in to add this recipe to your weekly plan
                 </Link>
             </div>
@@ -81,7 +81,7 @@ export default function AddToPlan({recipe, onAdded, className = "px-6 md:px-10 p
                     {MEAL_TYPES.map(m => <option key={m} value={m}>{mealTypeLabel(m)}</option>)}
                 </select>
 
-                <button type="button" onClick={handleAdd} disabled={saving}
+                <button type="button" data-count="Add to plan" onClick={handleAdd} disabled={saving}
                         className="pressable lift inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-bold disabled:opacity-60">
                     {saving && <Spinner/>}
                     {saving ? "Adding…" : "Add"}
@@ -105,7 +105,7 @@ export function AddToPlanButton({recipe, onAdded}: Pick<AddToPlanProps, "recipe"
     const icon = <span className="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_add_on</span>;
 
     if (!recipe.recipeId) return null;
-    if (!user) return <Link href="/login" className={buttonCss}>{icon}Sign in to plan this</Link>;
+    if (!user) return <Link href="/login" data-count="Sign in to plan" className={buttonCss}>{icon}Sign in to plan this</Link>;
 
     return (
         <Popover className="flex-1 flex">

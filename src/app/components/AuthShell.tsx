@@ -80,6 +80,7 @@ export function GoogleButton({onClick, disabled}: {onClick: () => void; disabled
     return (
         <button
             type="button"
+            data-count="Continue with Google"
             onClick={onClick}
             disabled={disabled}
             className="pressable w-full flex items-center justify-center gap-3 h-12 px-4 ring-1 ring-inset ring-outline-variant/60 rounded-full hover:bg-surface-container-low font-body text-sm font-medium disabled:opacity-60"
